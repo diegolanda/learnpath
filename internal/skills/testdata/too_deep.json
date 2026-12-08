@@ -1,0 +1,6 @@
+[
+  {"id": 1, "name": "Alpha", "parent_id": null},
+  {"id": 2, "name": "Beta", "parent_id": 1},
+  {"id": 3, "name": "Gamma", "parent_id": 2},
+  {"id": 4, "name": "Delta", "parent_id": 3}
+]

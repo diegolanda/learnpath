@@ -82,6 +82,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `513bf8d`
 - **Looking back:** —
 
+### D4. Parent links in skills.json are prerequisites
+
+- **When:** day 1
+- **Area:** data model, domain
+- **Context:** `skills.json` is a tree of 100 skills with `parent_id`, at most two levels below a root. The path needs an order, and the gap needs to know what a target depends on.
+- **Options considered:** pure taxonomy (parent is only a category); parent = prerequisite; LLM-inferred prerequisites per goal
+- **Choice:** A parent is a prerequisite of its children. `skills.Graph` gives `Ancestors` root first, and the path puts ancestors before the target.
+- **Why:** The order is deterministic, testable and needs no LLM call. Trade-off: some links are categories, not real prerequisites (for example, Jira under Project Management), and a skill cannot have two prerequisites.
+- **Agent's role:** I listed the three options and proposed parent = prerequisite, with validation for unique ids, known parents and no cycles. TODO(me): what I steered, corrected or overruled.
+- **Commits:** pending
+- **Looking back:** —
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
