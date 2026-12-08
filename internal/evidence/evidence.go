@@ -36,12 +36,44 @@ type Item struct {
 	Note    string
 }
 
+const (
+	LevelConflictSpread profile.Level = 2
+	YearsConflictSpread float64       = 2
+	YearsConflictRatio  float64       = 2
+	YearsMinimumSpread  float64       = 1
+)
+
+type ConflictField string
+
+const (
+	ConflictLevel ConflictField = "level"
+	ConflictYears ConflictField = "years"
+)
+
+type Conflict struct {
+	Field  ConflictField
+	Claims []Item
+}
+
+func (c Conflict) Lowest() Item {
+	return c.Claims[0]
+}
+
+func (c Conflict) Highest() Item {
+	return c.Claims[len(c.Claims)-1]
+}
+
 type Suggestion struct {
-	SkillID  skills.ID
-	Level    profile.Level
-	Years    float64
-	Sources  []Source
-	Evidence []Item
+	SkillID   skills.ID
+	Level     profile.Level
+	Years     float64
+	Sources   []Source
+	Evidence  []Item
+	Conflicts []Conflict
+}
+
+func (s Suggestion) NeedsAnswer() bool {
+	return len(s.Conflicts) > 0
 }
 
 func (s Suggestion) AsSkill() profile.Skill {
@@ -106,7 +138,43 @@ func suggest(id skills.ID, group []Item) Suggestion {
 		}
 	}
 	slices.Sort(s.Sources)
+	s.Conflicts = conflicts(group)
 	return s
+}
+
+func conflicts(group []Item) []Conflict {
+	var found []Conflict
+	byLevel := ascending(group, func(i Item) float64 { return float64(i.Level) })
+	if levelsConflict(byLevel) {
+		found = append(found, Conflict{Field: ConflictLevel, Claims: byLevel})
+	}
+	known := slices.DeleteFunc(slices.Clone(group), func(i Item) bool { return i.Years == 0 })
+	byYears := ascending(known, func(i Item) float64 { return i.Years })
+	if yearsConflict(byYears) {
+		found = append(found, Conflict{Field: ConflictYears, Claims: byYears})
+	}
+	return found
+}
+
+func levelsConflict(byLevel []Item) bool {
+	return len(byLevel) > 1 && byLevel[len(byLevel)-1].Level-byLevel[0].Level >= LevelConflictSpread
+}
+
+func yearsConflict(byYears []Item) bool {
+	if len(byYears) < 2 {
+		return false
+	}
+	low, high := byYears[0].Years, byYears[len(byYears)-1].Years
+	spread := high - low
+	return spread > YearsConflictSpread || (spread >= YearsMinimumSpread && high >= YearsConflictRatio*low)
+}
+
+func ascending(group []Item, value func(Item) float64) []Item {
+	sorted := slices.Clone(group)
+	slices.SortFunc(sorted, func(a, b Item) int {
+		return cmp.Or(cmp.Compare(value(a), value(b)), strongestFirst(a, b))
+	})
+	return sorted
 }
 
 func strongestFirst(a, b Item) int {

@@ -94,6 +94,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** pending
 - **Looking back:** —
 
+### D6. Conflicting evidence is flagged for the learner to resolve
+
+- **When:** day 1
+- **Area:** data model, UX
+- **Context:** LinkedIn, resume, GitHub and the agent can disagree on one skill, for example level 1 against level 4, or 1 year against 6 years.
+- **Options considered:** take the strongest item silently; take the strongest level and the most years; propose a value but flag the conflict and ask the learner
+- **Choice:** `Merge` still proposes the strongest level and the most years, and adds a `Conflict` with every claim when levels differ by 2 or more, or when known years differ by more than 2 or by at least 2x and 1 year. Zero years means unknown and is ignored. The UI asks the learner to resolve each conflict.
+- **Why:** The learner knows the truth, and a silent choice can put a wrong level into the path. Trade-off: more questions for the learner, and the thresholds are a guess to tune.
+- **Agent's role:** I proposed the strongest level and the most years. TODO(me): what I steered, corrected or overruled.
+- **Commits:** pending
+- **Looking back:** —
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

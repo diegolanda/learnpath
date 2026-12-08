@@ -244,6 +244,167 @@ func TestLearnerImportsSourcesInAnyOrder(t *testing.T) {
 	})
 }
 
+func TestLearnerIsAskedWhenSourcesDisagree(t *testing.T) {
+	t.Run("given evidence for Go from LinkedIn and GitHub", func(t *testing.T) {
+		graph := loadCatalog(t)
+		golang := find(t, graph, "Go")
+		linkedIn := func(level profile.Level, years float64) evidence.Item {
+			return evidence.Item{Source: evidence.SourceLinkedIn, SkillID: golang, Level: level, Years: years}
+		}
+		gitHub := func(level profile.Level, years float64) evidence.Item {
+			return evidence.Item{Source: evidence.SourceGitHub, SkillID: golang, Level: level, Years: years}
+		}
+		cases := []struct {
+			name  string
+			items []evidence.Item
+			want  []evidence.ConflictField
+		}{
+			{name: "levels 1 and 4 conflict on level", items: []evidence.Item{linkedIn(1, 2), gitHub(4, 2)}, want: []evidence.ConflictField{evidence.ConflictLevel}},
+			{name: "levels 2 and 3 do not conflict", items: []evidence.Item{linkedIn(2, 2), gitHub(3, 2)}},
+			{name: "1 and 6 years conflict on years", items: []evidence.Item{linkedIn(3, 6), gitHub(3, 1)}, want: []evidence.ConflictField{evidence.ConflictYears}},
+			{name: "levels 2 and 4 conflict on level", items: []evidence.Item{linkedIn(2, 2), gitHub(4, 2)}, want: []evidence.ConflictField{evidence.ConflictLevel}},
+			{name: "0.5 and 2.5 years conflict on years", items: []evidence.Item{linkedIn(3, 0.5), gitHub(3, 2.5)}, want: []evidence.ConflictField{evidence.ConflictYears}},
+			{name: "10 and 12 years do not conflict", items: []evidence.Item{linkedIn(3, 10), gitHub(3, 12)}},
+			{name: "0.5 and 1 years do not conflict", items: []evidence.Item{linkedIn(3, 0.5), gitHub(3, 1)}},
+			{name: "3 and 5 years do not conflict", items: []evidence.Item{linkedIn(3, 5), gitHub(3, 3)}},
+			{name: "unknown years do not conflict with 6 years", items: []evidence.Item{linkedIn(3, 6), gitHub(3, 0)}},
+			{name: "levels and years can both conflict", items: []evidence.Item{linkedIn(1, 8), gitHub(5, 1)}, want: []evidence.ConflictField{evidence.ConflictLevel, evidence.ConflictYears}},
+			{name: "a single source never conflicts", items: []evidence.Item{gitHub(5, 9)}},
+		}
+		for _, tc := range cases {
+			t.Run("when "+tc.name, func(t *testing.T) {
+				t.Run("then the suggestion lists exactly those conflicts", func(t *testing.T) {
+					// arrange
+					items := tc.items
+
+					// act
+					s := mustSuggest(t, evidence.Merge(graph, items), golang)
+
+					// assert
+					var fields []evidence.ConflictField
+					for _, c := range s.Conflicts {
+						fields = append(fields, c.Field)
+					}
+					if !slices.Equal(fields, tc.want) || s.NeedsAnswer() != (len(tc.want) > 0) {
+						t.Fatalf("conflicts = %v, needs answer = %v; want %v", fields, s.NeedsAnswer(), tc.want)
+					}
+				})
+			})
+		}
+
+		t.Run("when the sources disagree on level", func(t *testing.T) {
+			t.Run("then the conflict shows which source said what", func(t *testing.T) {
+				// arrange
+				items := []evidence.Item{gitHub(4, 2), linkedIn(1, 2)}
+
+				// act
+				s := mustSuggest(t, evidence.Merge(graph, items), golang)
+
+				// assert
+				if len(s.Conflicts) != 1 {
+					t.Fatalf("conflicts = %+v; want one", s.Conflicts)
+				}
+				c := s.Conflicts[0]
+				if c.Lowest().Source != evidence.SourceLinkedIn || c.Lowest().Level != 1 || c.Highest().Source != evidence.SourceGitHub || c.Highest().Level != 4 {
+					t.Fatalf("conflict = %+v; want LinkedIn 1 against GitHub 4", c)
+				}
+				if s.Level != 4 {
+					t.Fatalf("proposed level = %d; want the strongest, 4", s.Level)
+				}
+			})
+		})
+	})
+}
+
+func TestLearnerSeesEveryClaimInAConflict(t *testing.T) {
+	t.Run("given three sources that disagree on Go", func(t *testing.T) {
+		graph := loadCatalog(t)
+		golang := find(t, graph, "Go")
+		items := []evidence.Item{
+			{Source: evidence.SourceResume, SkillID: golang, Level: 3, Years: 6},
+			{Source: evidence.SourceLinkedIn, SkillID: golang, Level: 1, Years: 0},
+			{Source: evidence.SourceGitHub, SkillID: golang, Level: 5, Years: 1},
+		}
+
+		t.Run("when the evidence is merged", func(t *testing.T) {
+			t.Run("then the level conflict lists all three claims from low to high", func(t *testing.T) {
+				// arrange
+				input := items
+
+				// act
+				s := mustSuggest(t, evidence.Merge(graph, input), golang)
+
+				// assert
+				c := conflictOn(t, s, evidence.ConflictLevel)
+				var sources []evidence.Source
+				for _, claim := range c.Claims {
+					sources = append(sources, claim.Source)
+				}
+				want := []evidence.Source{evidence.SourceLinkedIn, evidence.SourceResume, evidence.SourceGitHub}
+				if !slices.Equal(sources, want) {
+					t.Fatalf("level claims = %v; want %v", sources, want)
+				}
+			})
+
+			t.Run("then the years conflict ignores the unknown years", func(t *testing.T) {
+				// arrange
+				input := items
+
+				// act
+				s := mustSuggest(t, evidence.Merge(graph, input), golang)
+
+				// assert
+				c := conflictOn(t, s, evidence.ConflictYears)
+				if len(c.Claims) != 2 || c.Lowest().Source != evidence.SourceGitHub || c.Highest().Source != evidence.SourceResume {
+					t.Fatalf("years claims = %+v; want GitHub 1 year then resume 6 years", c.Claims)
+				}
+				if len(s.Evidence) != 3 {
+					t.Fatalf("evidence = %+v; want all three items kept", s.Evidence)
+				}
+			})
+		})
+	})
+
+	t.Run("given two sources tied at the lowest level", func(t *testing.T) {
+		graph := loadCatalog(t)
+		golang := find(t, graph, "Go")
+		items := []evidence.Item{
+			{Source: evidence.SourceResume, SkillID: golang, Level: 1, Years: 2},
+			{Source: evidence.SourceGitHub, SkillID: golang, Level: 4, Years: 2},
+			{Source: evidence.SourceLinkedIn, SkillID: golang, Level: 1, Years: 2},
+		}
+
+		t.Run("when the items arrive in either order", func(t *testing.T) {
+			t.Run("then the same source is reported as lowest", func(t *testing.T) {
+				// arrange
+				backward := slices.Clone(items)
+				slices.Reverse(backward)
+
+				// act
+				first := conflictOn(t, mustSuggest(t, evidence.Merge(graph, items), golang), evidence.ConflictLevel)
+				second := conflictOn(t, mustSuggest(t, evidence.Merge(graph, backward), golang), evidence.ConflictLevel)
+
+				// assert
+				if !slices.Equal(first.Claims, second.Claims) {
+					t.Fatalf("claims differ: %+v vs %+v", first.Claims, second.Claims)
+				}
+				if first.Lowest().Source != evidence.SourceLinkedIn {
+					t.Fatalf("lowest = %s; want linkedin, first by source name among the tied items", first.Lowest().Source)
+				}
+			})
+		})
+	})
+}
+
+func conflictOn(t *testing.T, s evidence.Suggestion, field evidence.ConflictField) evidence.Conflict {
+	t.Helper()
+	i := slices.IndexFunc(s.Conflicts, func(c evidence.Conflict) bool { return c.Field == field })
+	if i < 0 {
+		t.Fatalf("no %s conflict in %+v", field, s.Conflicts)
+	}
+	return s.Conflicts[i]
+}
+
 func loadCatalog(t *testing.T) *skills.Graph {
 	t.Helper()
 	graph, err := skills.Load()
