@@ -151,7 +151,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `ClaudeCLI` runs `claude -p --output-format json --tools "" --no-session-persistence` with the prompt on stdin, from a temp directory. `CodexCLI` runs `codex exec --ephemeral --sandbox read-only -o <file> -` the same way. `AnthropicAPI` runs only when `ANTHROPIC_API_KEY` is already in the environment. The JSON shape goes in the prompt, not in `--json-schema`, so all providers keep the one `Complete(ctx, prompt)` interface.
 - **Why:** The learner's subscription pays, and the app never sees or stores a key. The CLIs run without `ANTHROPIC_API_KEY` in their environment, so they cannot bill the key. `claude` gets no tools. `codex` has no such flag, so it runs in a read-only sandbox where it can still read files. Trade-off: each call starts a process (about 8 s), output depends on the CLI version, and the CLI must be installed and signed in.
 - **Agent's role:** I ran `claude --help` and `codex exec --help`, chose the flags for headless JSON output with no tools, and checked one real call (about 8 s, all ids valid). TODO(me)
-- **Commits:** pending
+- **Commits:** `a7301d4`
 - **Looking back:** —
 
 ### D10. Provider chain that ends in a deterministic fallback
@@ -163,7 +163,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** The agent tries `ClaudeCLI`, `CodexCLI`, `AnthropicAPI`, then the task's deterministic fallback, each provider under one 45 s deadline that also covers its repair retry. `LEARNPATH_FAIL_LLM=1` makes every provider fail. `--llm=off|auto|claude|codex|api` selects the chain. Each result carries `Source`, `Degraded` and `Warnings`, and the UI will show a source badge and a banner when degraded.
 - **Why:** The learner always gets an answer, and the badge says how good it is. Trade-off: in the worst case, all three providers time out, so the fallback answers after about 2 min 15 s. Fallback answers are generic (name matching, fixed templates).
 - **Agent's role:** I proposed one chain shared by the four agent tasks. Each task has its own deterministic fallback, which runs when every provider fails. TODO(me)
-- **Commits:** pending
+- **Commits:** `49e4bbb`, `a7301d4`
 - **Looking back:** —
 
 ### D11. The LLM proposes, Go validates
@@ -175,7 +175,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Each task decodes into a strict Go struct (unknown fields refused). Unknown skill ids, out-of-range levels and duplicates are dropped with a warning, and text and lists are cut to fixed limits. Learner text is quoted in tags, with `<` and `>` escaped. On a decode error or an answer with nothing usable left, the same provider gets one repair prompt with the problem. If that fails too, the chain moves to the next provider.
 - **Why:** The catalog and the level scale stay the only source of truth, and one bad item does not lose the rest of the answer. Trade-off: a repair retry doubles the cost of a bad answer, and dropped items can leave a goal with fewer targets.
 - **Agent's role:** I proposed drop-with-warning per item and one repair retry per provider. TODO(me)
-- **Commits:** pending
+- **Commits:** `a7301d4`
 - **Looking back:** —
 
 ## Anything else
