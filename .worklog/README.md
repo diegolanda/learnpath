@@ -54,7 +54,7 @@ The first command should list the commits for that decision. The second should s
 - **Options considered:** rules in CLAUDE.md only; CI checks after push; local gates in git hooks, Claude Code hooks and a custom Go lint
 - **Choice:** git pre-commit and commit-msg hooks, Claude Code hooks (Bash guard, post-edit gofmt and lint, Stop gate) and `tools/lint`.
 - **Why:** Every gate runs locally and gives the same result each time, and the agent gets feedback before it ends a turn. Trade-off: slower commits and turns, and hook bugs block work.
-- **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): what I steered, corrected or overruled.
+- **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): -
 - **Commits:** `513bf8d`
 - **Looking back:** —
 
@@ -66,7 +66,7 @@ The first command should list the commits for that decision. The second should s
 - **Options considered:** normal Go comments; godoc on exported names only (lint `-comments godoc`); no comments, only `//go:` directives and AAA test markers
 - **Choice:** no comments in Go code. `tools/lint` fails on any other comment and runs in the hooks.
 - **Why:** Intent must live in names, types and small functions. Trade-off: no godoc for exported names, and some code needs extra renames or extracted functions.
-- **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): what I steered, corrected or overruled.
+- **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): -
 - **Commits:** `513bf8d`
 - **Looking back:** —
 
@@ -78,7 +78,7 @@ The first command should list the commits for that decision. The second should s
 - **Options considered:** flat package layout by convention; layers described in CLAUDE.md only; layers declared in `arch.json` and checked by `tools/lint`
 - **Choice:** `arch.json` gives each package a role, its allowed imports and its denied stdlib packages. `tools/lint` fails on an undeclared package or a forbidden import.
 - **Why:** Domain stays free of I/O, and `app` owns the ports, so tests use fakes. A new package or third-party import becomes an explicit decision. Trade-off: each new package needs an `arch.json` edit.
-- **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): what I steered, corrected or overruled.
+- **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): -
 - **Commits:** `513bf8d`
 - **Looking back:** —
 
@@ -90,7 +90,19 @@ The first command should list the commits for that decision. The second should s
 - **Options considered:** pure taxonomy (parent is only a category); parent = prerequisite; LLM-inferred prerequisites per goal
 - **Choice:** A parent is a prerequisite of its children. `skills.Graph` gives `Ancestors` root first, and the path puts ancestors before the target.
 - **Why:** The order is deterministic, testable and needs no LLM call. Trade-off: some links are categories, not real prerequisites (for example, Jira under Project Management), and a skill cannot have two prerequisites.
-- **Agent's role:** I listed the three options and proposed parent = prerequisite, with validation for unique ids, known parents and no cycles. TODO(me): what I steered, corrected or overruled.
+- **Agent's role:** I listed the three options and proposed parent = prerequisite, with validation for unique ids, known parents and no cycles. TODO(me): -
+- **Commits:** pending
+- **Looking back:** —
+
+### D5. Persist profiles as a JSON file
+
+- **When:** day 1
+- **Area:** persistence
+- **Context:** The app keeps only accepted profiles, for one local user, in a demo. Raw imports are never stored.
+- **Options considered:** JSON file; SQLite via `modernc.org/sqlite`; memory only
+- **Choice:** `store.JSONStore` writes one JSON file. It implements the `Store` port in `internal/app`. `Update` runs read, change and write under one mutex, and each write goes to a temp file that is then renamed over the old file. A damaged file is never overwritten.
+- **Why:** No new dependency, the file is easy to inspect in the demo, and the rename prevents a half-written file. Trade-off: no queries, no safety across processes, no directory fsync after the rename, each save rewrites the whole file, and one damaged profile blocks the whole file until it is fixed.
+- **Agent's role:** I listed the three options and proposed the JSON file with an atomic rename. TODO(me): Proceed with suggestion
 - **Commits:** pending
 - **Looking back:** —
 
@@ -102,7 +114,7 @@ The first command should list the commits for that decision. The second should s
 - **Options considered:** take the strongest item silently; take the strongest level and the most years; propose a value but flag the conflict and ask the learner
 - **Choice:** `Merge` still proposes the strongest level and the most years, and adds a `Conflict` with every claim when levels differ by 2 or more, or when known years differ by more than 2 or by at least 2x and 1 year. Zero years means unknown and is ignored. The UI asks the learner to resolve each conflict.
 - **Why:** The learner knows the truth, and a silent choice can put a wrong level into the path. Trade-off: more questions for the learner, and the thresholds are a guess to tune.
-- **Agent's role:** I proposed the strongest level and the most years. TODO(me): what I steered, corrected or overruled.
+- **Agent's role:** I proposed the strongest level and the most years. TODO(me): Learner will confirm on conflicting information.
 - **Commits:** pending
 - **Looking back:** —
 

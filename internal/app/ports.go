@@ -1,0 +1,17 @@
+package app
+
+import (
+	"context"
+	"errors"
+
+	"github.com/diegolanda/learnpath/internal/profile"
+)
+
+var ErrProfileNotFound = errors.New("profile not found")
+
+type Store interface {
+	Load(ctx context.Context, id string) (profile.Profile, error)
+	Save(ctx context.Context, p profile.Profile) error
+	Update(ctx context.Context, id string, change func(profile.Profile) (profile.Profile, error)) (profile.Profile, error)
+	Delete(ctx context.Context, id string) error
+}
