@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+fail() { echo "commit-msg ✗ $*" >&2; exit 1; }
+
+msg_file=$1
+trailers=$(git interpret-trailers --parse "$msg_file" | sed -n 's/^Decision: *//p')
+loose=$(grep -iE '^decision:' "$msg_file" | grep -vE '^Decision: D[0-9]+$' || true)
+[ -n "$loose" ] && fail "malformed trailer '$loose' — use exactly 'Decision: D7' on its own line at the end"
+
+. .claude/skills/worklog/scripts/lib.sh
+staged_log=$(mktemp)
+git show :.worklog/README.md > "$staged_log" 2>/dev/null || true
+logged=$(decision_ids "$staged_log")
+rm -f "$staged_log"
+for id in $trailers; do
+  echo "$logged" | grep -qx "$id" || fail "$id is not in the staged .worklog/README.md — log the decision first"
+done
+
+head_log=$(mktemp)
+git show HEAD:.worklog/README.md > "$head_log" 2>/dev/null || true
+before=$(decision_ids "$head_log")
+rm -f "$head_log"
+new_ids=$(comm -13 <(echo "$before" | sort) <(echo "$logged" | sort))
+code=$(git diff --cached --name-only --diff-filter=ACMR | grep -vE '^\.worklog/' || true)
+if [ -n "$new_ids" ] && [ -n "$code" ]; then
+  for id in $new_ids; do
+    echo "$trailers" | grep -qx "$id" || fail "this commit adds $id together with code but has no 'Decision: $id' trailer"
+  done
+fi
+
+prod=$(echo "$code" | grep -E '^(cmd|internal)/.*\.go$' | grep -v '_test\.go$' || true)
+if [ -z "$trailers" ] && [ -n "$prod" ]; then
+  echo "commit-msg · note: production code changed without a Decision trailer (fine for routine work)" >&2
+fi
+exit 0

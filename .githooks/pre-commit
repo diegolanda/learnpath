@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+fail() { echo "pre-commit ✗ $*" >&2; exit 1; }
+step() { echo "pre-commit · $*" >&2; }
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+
+step "sensitive files"
+bad=$(echo "$staged" | grep -E '(^|/)\.env($|\.)|\.(pem|key|p12)$|(^|/)data/|LinkedInDataExport|agent-logs/.*\.raw' || true)
+bad+=$(echo "$staged" | grep -E '\.(pdf|zip|csv)$' | grep -v '/testdata/' || true)
+[ -n "$bad" ] && fail "refusing to commit: $bad (fixtures belong in testdata/, real data never)"
+
+step "secrets"
+git diff --cached -U0 | grep -E '^\+' | grep -qE 'sk-ant-[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9]{32,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|xox[baprs]-[A-Za-z0-9-]+' \
+  && fail "a staged line looks like a secret"
+
+[ -f go.mod ] || exit 0
+
+step "gofmt"
+gofiles=$(echo "$staged" | grep '\.go$' || true)
+if [ -n "$gofiles" ]; then
+  unformatted=$(gofmt -l $gofiles)
+  [ -n "$unformatted" ] && fail "run gofmt -w on: $unformatted"
+fi
+
+step "go vet"
+go vet ./... || fail "go vet"
+
+if [ -d tools/lint ]; then
+  step "lint (no comments, test shape, architecture)"
+  go run ./tools/lint || fail "lint"
+fi
+
+step "go test"
+go test ./... >/tmp/learnpath-test.log 2>&1 || { tail -40 /tmp/learnpath-test.log >&2; fail "tests"; }
+
+step "work log"
+.claude/skills/worklog/scripts/check.sh || fail "work log"
+echo "pre-commit ✓" >&2

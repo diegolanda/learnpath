@@ -1,0 +1,17 @@
+{
+  "free": ["cmd", "tools"],
+  "packages": {
+    "internal/skills":          { "role": "domain: skill graph",          "may": [],                                                              "denyStd": ["net", "os", "database", "log"] },
+    "internal/profile":         { "role": "domain: learner profile",      "may": ["internal/skills"],                                             "denyStd": ["net", "os", "database", "log"] },
+    "internal/evidence":        { "role": "domain: skill evidence",       "may": ["internal/skills", "internal/profile"],                         "denyStd": ["net", "os", "database", "log"] },
+    "internal/gap":             { "role": "domain: gap analysis",         "may": ["internal/skills", "internal/profile"],                         "denyStd": ["net", "os", "database", "log"] },
+    "internal/path":            { "role": "domain: path and progress",    "may": ["internal/skills", "internal/gap"],                             "denyStd": ["net", "os", "database", "log"] },
+    "internal/app":             { "role": "application: use cases + ports", "may": ["internal/skills", "internal/profile", "internal/evidence", "internal/gap", "internal/path"], "denyStd": ["net", "os", "database"] },
+    "internal/agent":           { "role": "adapter: LLM providers",       "may": ["internal/app", "internal/skills", "internal/profile", "internal/evidence", "internal/gap", "internal/path"], "denyStd": ["database"] },
+    "internal/store":           { "role": "adapter: persistence",         "may": ["internal/app", "internal/profile"],                            "denyStd": ["net", "os/exec"] },
+    "internal/ingest/linkedin": { "role": "adapter: LinkedIn data export", "may": ["internal/app", "internal/skills", "internal/evidence"],         "denyStd": ["net", "os/exec", "database"] },
+    "internal/ingest/resume":   { "role": "adapter: resume upload",       "may": ["internal/app", "internal/skills", "internal/evidence", "github.com/ledongthuc/pdf"], "denyStd": ["net", "os/exec", "database"] },
+    "internal/ingest/github":   { "role": "adapter: GitHub read-only",    "may": ["internal/app", "internal/skills", "internal/evidence"],         "denyStd": ["database"] },
+    "internal/web":             { "role": "delivery: HTTP + HTML",        "may": ["internal/app", "internal/skills", "internal/profile", "internal/evidence", "internal/gap", "internal/path"], "denyStd": ["os/exec", "database"] }
+  }
+}

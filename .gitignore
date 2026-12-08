@@ -1,0 +1,8 @@
+.env
+.env.*
+/data/
+/learnpath
+*.pdf
+!**/testdata/**
+agent-logs/*.raw
+.DS_STORE
