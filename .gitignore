@@ -6,3 +6,4 @@
 !**/testdata/**
 agent-logs/*.raw
 .DS_STORE
+/lint
