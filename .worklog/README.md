@@ -126,7 +126,7 @@ The first command should list the commits for that decision. The second should s
 - **Options considered:** shortest-first topological sort; depth-only sort; goal-priority depth-first walk
 - **Choice:** Goal-priority depth-first walk. For each goal target in goal order, the path lists its unmet ancestors root first, then the target, and skips skills already listed. Added skills follow, in the order the learner added them. Other ties go to the lowest skill id. A step costs (required level − current level) × hours per level: 20 for a root skill, 12 at depth 1, 8 at depth 2.
 - **Why:** The learner works on the first goal target first, and the same gap always gives the same path, with no LLM call. Trade-off: cost is linear per level, the hours are a fixed guess per depth and not per skill, and the order cannot see links that `skills.json` does not have.
-- **Agent's role:** I proposed a shortest-first topological sort and the per-depth hours. TODO(me)
+- **Agent's role:** I proposed a shortest-first topological sort and the per-depth hours. I overruled the shortest-first tie-break it proposed: it pushed the goal's core skill (Golang, 60 h) to the end of the path. I chose goal-priority order so the agent's ranking of targets shows in the path, and accepted linear hours per level as a simplification.
 - **Commits:** `fd227ec`
 - **Looking back:** —
 
@@ -138,7 +138,7 @@ The first command should list the commits for that decision. The second should s
 - **Options considered:** raise the profile level when a step is done; store the level reached in Done
 - **Choice:** `Profile.Done` becomes a map from skill id to the level reached. A step is done when the level reached is at least its required level. Below that, the step stays on the path from the level reached, with only the hours for the levels still to gain, and the diff lists it as partly carried. Marking a step done again stores the latest level, so the learner can correct a mistake. `internal/path` may now import `internal/profile` to name the level type.
 - **Why:** The profile keeps what the evidence and the learner confirmed, and progress on the path stays separate from it. Trade-off: a level reached on the path never feeds back into the gap, and one more domain package depends on `profile`. The store file moves to version 2, so files from version 1 are refused, not converted.
-- **Agent's role:** I found that carried done steps hid extra hours and asked which way to go. TODO(me)
+- **Agent's role:** I found that carried done steps hid extra hours and asked which way to go. The agent flagged that done steps could carry over to a goal needing a higher level and under-count hours. I chose to store the level reached instead of raising the profile, so progress keeps its history and partial credit shows in the path-change diff.
 - **Commits:** `fa69be3`
 - **Looking back:** —
 
