@@ -62,6 +62,10 @@ internal/web             delivery net/http + html/template + htmx; talks only to
 
 - `skills.json` is a tree `{id, name, parent_id}`, max depth 2. **Parent = prerequisite.**
 - Goal resolves to `[]Target{SkillID, Level}` (default level 3). Ancestors are needed at level 2.
+- Levels use one scale, `profile.Scale()` with `Level.Describe()` (0 None … 5 Expert). Agent prompts
+  and ingest adapters must build their level text from `Describe()`. Never restate the scale by hand.
+- The `app` use case that accepts a proposal or sets a goal must reject skill ids and goal targets
+  that are not in the skills catalog. `profile.Validate` cannot do this, because `profile` has no graph.
 - Gap = targets + ancestors where profile level < required, then overrides: `Removed` never comes
   back on recompute, `Added` always appears.
 - Path = topological order, ancestors first, stable tie-break (hours, then id).
@@ -108,6 +112,7 @@ skill ids are dropped with a warning; one repair retry, then the next provider. 
 - Structure with nested `t.Run` as describe/it: `"given …"` → `"when …"` → `"then …"`.
 - Every leaf subtest has `// arrange`, `// act`, `// assert` blocks, in order, separated by blank lines.
 - Table-driven is fine: the loop body's `t.Run` is the leaf and carries the markers.
+- One flow test per planned behavior. No exhaustive edge-case tables unless the case is in the demo.
 - Fakes over mocks (a `fakeProvider` with scripted responses and errors). `httptest` for web.
 - Agent tests must cover: timeout, missing binary, non-zero exit, empty output, invalid JSON,
   unknown skill ids, repair retry succeeds, all providers fail → fallback with `Degraded`.
