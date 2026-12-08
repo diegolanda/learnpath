@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 
@@ -27,11 +28,11 @@ type Skill struct {
 }
 
 type Profile struct {
-	ID        string      `json:"id"`
-	Skills    []Skill     `json:"skills"`
-	Goal      Goal        `json:"goal"`
-	Overrides Overrides   `json:"overrides"`
-	Done      []skills.ID `json:"done"`
+	ID        string              `json:"id"`
+	Skills    []Skill             `json:"skills"`
+	Goal      Goal                `json:"goal"`
+	Overrides Overrides           `json:"overrides"`
+	Done      map[skills.ID]Level `json:"done"`
 }
 
 func New(id string) Profile {
@@ -70,6 +71,11 @@ func (p Profile) Validate() error {
 		}
 		seen[s.ID] = true
 	}
+	for id, reached := range p.Done {
+		if reached < LevelAware || reached > LevelExpert {
+			return fmt.Errorf("done %d level %d not in %d..%d: %w", id, reached, LevelAware, LevelExpert, ErrLevelOutOfRange)
+		}
+	}
 	if p.Goal.IsZero() {
 		return nil
 	}
@@ -106,23 +112,26 @@ func (p Profile) WithOverrides(o Overrides) Profile {
 	return next
 }
 
-func (p Profile) MarkDone(id skills.ID) Profile {
-	if p.IsDone(id) {
-		return p.clone()
+func (p Profile) MarkDone(id skills.ID, reached Level) (Profile, error) {
+	if reached < LevelAware || reached > LevelExpert {
+		return Profile{}, fmt.Errorf("done %d level %d not in %d..%d: %w", id, reached, LevelAware, LevelExpert, ErrLevelOutOfRange)
 	}
 	next := p.clone()
-	next.Done = append(next.Done, id)
-	return next
+	if next.Done == nil {
+		next.Done = map[skills.ID]Level{}
+	}
+	next.Done[id] = reached
+	return next, nil
 }
 
 func (p Profile) UnmarkDone(id skills.ID) Profile {
 	next := p.clone()
-	next.Done = slices.DeleteFunc(next.Done, func(existing skills.ID) bool { return existing == id })
+	delete(next.Done, id)
 	return next
 }
 
-func (p Profile) IsDone(id skills.ID) bool {
-	return slices.Contains(p.Done, id)
+func (p Profile) ReachedLevel(id skills.ID) Level {
+	return p.Done[id]
 }
 
 func (p Profile) clone() Profile {
@@ -131,6 +140,6 @@ func (p Profile) clone() Profile {
 		Skills:    slices.Clone(p.Skills),
 		Goal:      p.Goal.clone(),
 		Overrides: p.Overrides.clone(),
-		Done:      slices.Clone(p.Done),
+		Done:      maps.Clone(p.Done),
 	}
 }

@@ -5,7 +5,7 @@
     "internal/profile":         { "role": "domain: learner profile",      "may": ["internal/skills"],                                             "denyStd": ["net", "os", "database", "log"] },
     "internal/evidence":        { "role": "domain: skill evidence",       "may": ["internal/skills", "internal/profile"],                         "denyStd": ["net", "os", "database", "log"] },
     "internal/gap":             { "role": "domain: gap analysis",         "may": ["internal/skills", "internal/profile"],                         "denyStd": ["net", "os", "database", "log"] },
-    "internal/path":            { "role": "domain: path and progress",    "may": ["internal/skills", "internal/gap"],                             "denyStd": ["net", "os", "database", "log"] },
+    "internal/path":            { "role": "domain: path and progress",    "may": ["internal/skills", "internal/profile", "internal/gap"],                             "denyStd": ["net", "os", "database", "log"] },
     "internal/app":             { "role": "application: use cases + ports", "may": ["internal/skills", "internal/profile", "internal/evidence", "internal/gap", "internal/path"], "denyStd": ["net", "os", "database"] },
     "internal/agent":           { "role": "adapter: LLM providers",       "may": ["internal/app", "internal/skills", "internal/profile", "internal/evidence", "internal/gap", "internal/path"], "denyStd": ["database"] },
     "internal/store":           { "role": "adapter: persistence",         "may": ["internal/app", "internal/profile"],                            "denyStd": ["net", "os/exec"] },

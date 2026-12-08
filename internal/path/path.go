@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/diegolanda/learnpath/internal/gap"
+	"github.com/diegolanda/learnpath/internal/profile"
 	"github.com/diegolanda/learnpath/internal/skills"
 )
 
@@ -17,6 +18,7 @@ func hoursPerLevel(depth int) int {
 type Step struct {
 	gap.Item
 	Hours         int         `json:"hours"`
+	HoursPerLevel int         `json:"hours_per_level"`
 	Prerequisites []skills.ID `json:"prerequisites"`
 }
 
@@ -30,6 +32,15 @@ func (p Path) Hours() int {
 		total += s.Hours
 	}
 	return total
+}
+
+func (s Step) From(reached profile.Level) Step {
+	if reached <= s.Current {
+		return s
+	}
+	s.Current = min(reached, s.Required)
+	s.Hours = s.LevelsToGain() * s.HoursPerLevel
+	return s
 }
 
 func (p Path) Contains(id skills.ID) bool {
@@ -80,7 +91,8 @@ func (b *builder) emit(id skills.ID) {
 	}
 	delete(b.pending, id)
 	ancestors := b.graph.Ancestors(id)
-	step := Step{Item: item, Prerequisites: []skills.ID{}, Hours: item.LevelsToGain() * hoursPerLevel(len(ancestors))}
+	step := Step{Item: item, HoursPerLevel: hoursPerLevel(len(ancestors)), Prerequisites: []skills.ID{}}
+	step.Hours = step.LevelsToGain() * step.HoursPerLevel
 	for _, ancestor := range ancestors {
 		if b.listed(ancestor.ID) {
 			step.Prerequisites = append(step.Prerequisites, ancestor.ID)

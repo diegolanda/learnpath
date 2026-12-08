@@ -3,6 +3,7 @@ package profile_test
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"math"
 	"slices"
 	"testing"
@@ -309,20 +310,35 @@ func TestLearnerMarksStepsDone(t *testing.T) {
 		golang := skillID(t, "Go")
 		p := profile.New("learner-1")
 
-		t.Run("when the learner marks a step done twice", func(t *testing.T) {
-			t.Run("then it is done once", func(t *testing.T) {
+		t.Run("when the learner marks a step done at level 2, then again at level 3", func(t *testing.T) {
+			t.Run("then the step is done once, at the latest level reached", func(t *testing.T) {
 				// arrange
 				start := p
 
 				// act
-				done := start.MarkDone(golang).MarkDone(golang)
+				done := mustMarkDone(t, mustMarkDone(t, start, golang, profile.LevelGuided), golang, profile.LevelIndependent)
 
 				// assert
-				if !done.IsDone(golang) || !slices.Equal(done.Done, []skills.ID{golang}) {
-					t.Fatalf("done = %v; want only Go", done.Done)
+				if !maps.Equal(done.Done, map[skills.ID]profile.Level{golang: profile.LevelIndependent}) {
+					t.Fatalf("done = %v; want only Go at level 3", done.Done)
 				}
-				if start.IsDone(golang) {
+				if start.ReachedLevel(golang) != profile.LevelNone {
 					t.Fatalf("original profile changed: %v", start.Done)
+				}
+			})
+		})
+
+		t.Run("when the learner marks a step done at level 0", func(t *testing.T) {
+			t.Run("then it is rejected as out of range", func(t *testing.T) {
+				// arrange
+				start := p
+
+				// act
+				_, err := start.MarkDone(golang, profile.LevelNone)
+
+				// assert
+				if !errors.Is(err, profile.ErrLevelOutOfRange) {
+					t.Fatalf("err = %v; want ErrLevelOutOfRange", err)
 				}
 			})
 		})
@@ -332,7 +348,7 @@ func TestLearnerMarksStepsDone(t *testing.T) {
 func TestLearnerUndoesAFinishedStep(t *testing.T) {
 	t.Run("given a step marked done", func(t *testing.T) {
 		golang := skillID(t, "Go")
-		done := profile.New("learner-1").MarkDone(golang)
+		done := mustMarkDone(t, profile.New("learner-1"), golang, profile.LevelGuided)
 
 		t.Run("when the learner unmarks it", func(t *testing.T) {
 			t.Run("then it is no longer done", func(t *testing.T) {
@@ -343,7 +359,7 @@ func TestLearnerUndoesAFinishedStep(t *testing.T) {
 				undone := start.UnmarkDone(golang)
 
 				// assert
-				if undone.IsDone(golang) || !start.IsDone(golang) {
+				if undone.ReachedLevel(golang) != profile.LevelNone || start.ReachedLevel(golang) != profile.LevelGuided {
 					t.Fatalf("undone = %v, start = %v; want only start done", undone.Done, start.Done)
 				}
 			})
@@ -364,7 +380,7 @@ func TestLearnerReopensASavedProfile(t *testing.T) {
 		if err != nil {
 			t.Fatalf("WithGoal: %v", err)
 		}
-		p = p.WithOverrides(profile.Overrides{}.Add(docker)).MarkDone(docker)
+		p = mustMarkDone(t, p.WithOverrides(profile.Overrides{}.Add(docker)), docker, profile.LevelGuided)
 
 		t.Run("when it is encoded to JSON and decoded again", func(t *testing.T) {
 			t.Run("then it is valid and has the same content", func(t *testing.T) {
@@ -385,7 +401,7 @@ func TestLearnerReopensASavedProfile(t *testing.T) {
 				if err := reopened.Validate(); err != nil {
 					t.Fatalf("Validate: %v", err)
 				}
-				if reopened.LevelOf(docker) != 2 || reopened.Goal.Targets[0].SkillID != golang || !reopened.Overrides.IsAdded(docker) || !reopened.IsDone(docker) {
+				if reopened.LevelOf(docker) != 2 || reopened.Goal.Targets[0].SkillID != golang || !reopened.Overrides.IsAdded(docker) || reopened.ReachedLevel(docker) != profile.LevelGuided {
 					t.Fatalf("reopened = %+v; want the saved content", reopened)
 				}
 			})
@@ -490,6 +506,15 @@ func mustWithSkill(t *testing.T, p profile.Profile, s profile.Skill) profile.Pro
 	next, err := p.WithSkill(s)
 	if err != nil {
 		t.Fatalf("WithSkill(%+v): %v", s, err)
+	}
+	return next
+}
+
+func mustMarkDone(t *testing.T, p profile.Profile, id skills.ID, reached profile.Level) profile.Profile {
+	t.Helper()
+	next, err := p.MarkDone(id, reached)
+	if err != nil {
+		t.Fatalf("mark %d done: %v", id, err)
 	}
 	return next
 }

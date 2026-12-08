@@ -47,7 +47,7 @@ func TestLearnerReturnsToASavedProfile(t *testing.T) {
 				// arrange
 				dir := t.TempDir()
 				path := filepath.Join(dir, "profiles.json")
-				writeFile(t, path, `{"version":1}`)
+				writeFile(t, path, `{"version":2}`)
 				if err := os.Chmod(path, 0o644); err != nil {
 					t.Fatalf("chmod: %v", err)
 				}
@@ -108,7 +108,7 @@ func TestLearnerOpensAProfileThatDoesNotExist(t *testing.T) {
 			t.Run("then the profile is not found", func(t *testing.T) {
 				// arrange
 				path := filepath.Join(t.TempDir(), "profiles.json")
-				writeFile(t, path, `{"version":1}`)
+				writeFile(t, path, `{"version":2}`)
 				s := store.NewJSONStore(path)
 
 				// act
@@ -165,14 +165,14 @@ func TestLearnerChangesAProfileFromTwoTabs(t *testing.T) {
 
 				// act
 				got, err := s.Update(ctx, "learner-1", func(p profile.Profile) (profile.Profile, error) {
-					return p.MarkDone(52), nil
+					return p.MarkDone(52, profile.LevelGuided)
 				})
 
 				// assert
 				if err != nil {
 					t.Fatalf("Update: %v", err)
 				}
-				if loaded := mustLoad(t, s, "learner-1"); !reflect.DeepEqual(loaded, got) || loaded.ID != "learner-1" || !loaded.IsDone(52) {
+				if loaded := mustLoad(t, s, "learner-1"); !reflect.DeepEqual(loaded, got) || loaded.ID != "learner-1" || loaded.ReachedLevel(52) != profile.LevelGuided {
 					t.Fatalf("loaded = %+v; want new profile with Go done", loaded)
 				}
 			})
@@ -192,7 +192,7 @@ func TestLearnerChangesAProfileFromTwoTabs(t *testing.T) {
 					go func() {
 						defer wg.Done()
 						_, err := s.Update(ctx, "learner-1", func(p profile.Profile) (profile.Profile, error) {
-							return p.MarkDone(step), nil
+							return p.MarkDone(step, profile.LevelGuided)
 						})
 						errs <- err
 					}()
@@ -208,7 +208,7 @@ func TestLearnerChangesAProfileFromTwoTabs(t *testing.T) {
 				}
 				loaded := mustLoad(t, s, "learner-1")
 				for _, step := range steps {
-					if !loaded.IsDone(step) {
+					if loaded.ReachedLevel(step) != profile.LevelGuided {
 						t.Fatalf("step %d lost; done = %v", step, loaded.Done)
 					}
 				}
@@ -306,11 +306,13 @@ func TestLearnerReturnsAfterTheFileWasDamaged(t *testing.T) {
 			file string
 			want error
 		}{
-			{name: "it is not JSON", file: `{"version":1,"profiles":`, want: store.ErrCorruptStore},
+			{name: "it is not JSON", file: `{"version":2,"profiles":`, want: store.ErrCorruptStore},
 			{name: "it has an unknown version", file: `{"version":9,"profiles":{}}`, want: store.ErrUnknownVersion},
-			{name: "a profile has a level above 5", file: `{"version":1,"profiles":{"learner-1":{"id":"learner-1","skills":[{"id":52,"level":9}]}}}`, want: profile.ErrLevelOutOfRange},
-			{name: "a key does not match the profile id", file: `{"version":1,"profiles":{"learner-1":{"id":"someone-else"}}}`, want: store.ErrProfileIDDiffer},
-			{name: "a profile has an empty id", file: `{"version":1,"profiles":{"":{"id":""}}}`, want: store.ErrEmptyID},
+			{name: "it is a version 1 file with done steps as a list", file: `{"version":1,"profiles":{"learner-1":{"id":"learner-1","done":[52]}}}`, want: store.ErrUnknownVersion},
+			{name: "a profile has a level above 5", file: `{"version":2,"profiles":{"learner-1":{"id":"learner-1","skills":[{"id":52,"level":9}]}}}`, want: profile.ErrLevelOutOfRange},
+			{name: "a done step has level 0", file: `{"version":2,"profiles":{"learner-1":{"id":"learner-1","done":{"52":0}}}}`, want: profile.ErrLevelOutOfRange},
+			{name: "a key does not match the profile id", file: `{"version":2,"profiles":{"learner-1":{"id":"someone-else"}}}`, want: store.ErrProfileIDDiffer},
+			{name: "a profile has an empty id", file: `{"version":2,"profiles":{"":{"id":""}}}`, want: store.ErrEmptyID},
 		}
 		for _, tc := range cases {
 			t.Run("when "+tc.name, func(t *testing.T) {
@@ -445,7 +447,11 @@ func sampleProfile(t *testing.T, id string) profile.Profile {
 	if err != nil {
 		t.Fatalf("WithGoal: %v", err)
 	}
-	return p.WithOverrides(profile.Overrides{}.Add(docker)).MarkDone(golang)
+	next, err := p.WithOverrides(profile.Overrides{}.Add(docker)).MarkDone(golang, profile.LevelGuided)
+	if err != nil {
+		t.Fatalf("mark done: %v", err)
+	}
+	return next
 }
 
 func mustSave(t *testing.T, s *store.JSONStore, p profile.Profile) {

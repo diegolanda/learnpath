@@ -68,7 +68,7 @@ func TestLearnerFollowsPath(t *testing.T) {
 				p := path.Build(graph, items, priority)
 
 				// act
-				progress := path.Summarize(p, []skills.ID{javascript})
+				progress := path.Summarize(p, path.Done{javascript: 2})
 
 				// assert
 				if !progress.HasNext || progress.Next.SkillID != node {
@@ -86,7 +86,7 @@ func TestLearnerFollowsPath(t *testing.T) {
 				p := path.Build(graph, items, priority)
 
 				// act
-				progress := path.Summarize(p, []skills.ID{node})
+				progress := path.Summarize(p, path.Done{node: 2})
 
 				// assert
 				if !progress.HasNext || progress.Next.SkillID != javascript {
@@ -102,7 +102,7 @@ func TestLearnerFollowsPath(t *testing.T) {
 				p := path.Build(graph, withoutNode, priority)
 
 				// act
-				progress := path.Summarize(p, []skills.ID{javascript})
+				progress := path.Summarize(p, path.Done{javascript: 2})
 
 				// assert
 				if !progress.HasNext || progress.Next.SkillID != next {
@@ -117,7 +117,7 @@ func TestLearnerFollowsPath(t *testing.T) {
 				p := path.Build(graph, items, priority)
 
 				// act
-				progress := path.Summarize(p, stepIDs(p))
+				progress := path.Summarize(p, allDone(p))
 
 				// assert
 				if progress.HasNext || progress.HoursLeft != 0 || len(progress.Remaining) != 0 {
@@ -145,7 +145,7 @@ func TestLearnerSwitchesGoalMidPath(t *testing.T) {
 			{SkillID: sql, Current: 0, Required: 2, Reason: gap.ReasonPrerequisite},
 			{SkillID: postgres, Current: 0, Required: 3, Reason: gap.ReasonTarget},
 		}, []skills.ID{next, postgres})
-		done := []skills.ID{javascript, sql}
+		done := path.Done{javascript: 2, sql: 2}
 
 		t.Run("when the goal changes to FastAPI and PostgreSQL", func(t *testing.T) {
 			after := path.Build(graph, []gap.Item{
@@ -201,6 +201,59 @@ func TestLearnerSwitchesGoalMidPath(t *testing.T) {
 			})
 		})
 	})
+}
+
+func TestLearnerSwitchesToAGoalThatNeedsMore(t *testing.T) {
+	t.Run("given a learner who finished Docker at level 2 as an added skill", func(t *testing.T) {
+		graph := loadCatalog(t)
+		docker := find(t, graph, "Docker")
+		before := path.Build(graph, []gap.Item{{SkillID: docker, Current: 0, Required: 2, Reason: gap.ReasonAdded}}, []skills.ID{docker})
+		done := path.Done{docker: 2}
+
+		t.Run("when the new goal needs Docker at level 3", func(t *testing.T) {
+			after := path.Build(graph, []gap.Item{{SkillID: docker, Current: 0, Required: 3, Reason: gap.ReasonTarget}}, []skills.ID{docker})
+
+			t.Run("then Docker is partly carried, not done", func(t *testing.T) {
+				// arrange
+				from, to := before, after
+
+				// act
+				diff := path.Compare(from, to, done)
+
+				// assert
+				if !slices.Equal(diff.PartlyCarried, []skills.ID{docker}) || len(diff.DoneCarried) != 0 {
+					t.Fatalf("partly carried = %v, done carried = %v; want [Docker], []", diff.PartlyCarried, diff.DoneCarried)
+				}
+				if diff.HoursBefore != 0 || diff.HoursAfter != 20 {
+					t.Fatalf("hours before %d, after %d; want 0 and 20", diff.HoursBefore, diff.HoursAfter)
+				}
+			})
+
+			t.Run("then Docker remains from level 2 with one level and its hours left", func(t *testing.T) {
+				// arrange
+				p := after
+
+				// act
+				progress := path.Summarize(p, done)
+
+				// assert
+				if !progress.HasNext || progress.Next.SkillID != docker || progress.Next.Current != 2 || progress.Next.Hours != 20 {
+					t.Fatalf("next = %+v; want Docker from level 2 with 20 hours", progress.Next)
+				}
+				if progress.HoursLeft != 20 || progress.HoursDone != 40 {
+					t.Fatalf("hours left %d, done %d; want 20 and 40", progress.HoursLeft, progress.HoursDone)
+				}
+			})
+		})
+	})
+}
+
+func allDone(p path.Path) path.Done {
+	done := path.Done{}
+	for _, s := range p.Steps {
+		done[s.SkillID] = s.Required
+	}
+	return done
 }
 
 func loadCatalog(t *testing.T) *skills.Graph {

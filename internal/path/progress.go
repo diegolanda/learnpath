@@ -1,10 +1,21 @@
 package path
 
 import (
-	"slices"
-
+	"github.com/diegolanda/learnpath/internal/profile"
 	"github.com/diegolanda/learnpath/internal/skills"
 )
+
+type Done map[skills.ID]profile.Level
+
+func (d Done) Covers(s Step) bool {
+	reached, ok := d[s.SkillID]
+	return ok && reached >= s.Required
+}
+
+func (d Done) PartlyCovers(s Step) bool {
+	reached, ok := d[s.SkillID]
+	return ok && reached > s.Current && reached < s.Required
+}
 
 type Progress struct {
 	Done      []Step `json:"done"`
@@ -15,26 +26,29 @@ type Progress struct {
 	HoursLeft int    `json:"hours_left"`
 }
 
-func Summarize(p Path, done []skills.ID) Progress {
+func Summarize(p Path, done Done) Progress {
 	progress := Progress{Done: []Step{}, Remaining: []Step{}}
+	finished := map[skills.ID]bool{}
 	for _, s := range p.Steps {
-		if slices.Contains(done, s.SkillID) {
+		if done.Covers(s) {
 			progress.Done = append(progress.Done, s)
-			progress.HoursDone += s.Hours
+			finished[s.SkillID] = true
 			continue
 		}
-		progress.Remaining = append(progress.Remaining, s)
-		progress.HoursLeft += s.Hours
-		if !progress.HasNext && unblocked(s, done) {
-			progress.Next, progress.HasNext = s, true
+		left := s.From(done[s.SkillID])
+		progress.Remaining = append(progress.Remaining, left)
+		progress.HoursLeft += left.Hours
+		if !progress.HasNext && unblocked(s, finished) {
+			progress.Next, progress.HasNext = left, true
 		}
 	}
+	progress.HoursDone = p.Hours() - progress.HoursLeft
 	return progress
 }
 
-func unblocked(s Step, done []skills.ID) bool {
+func unblocked(s Step, finished map[skills.ID]bool) bool {
 	for _, id := range s.Prerequisites {
-		if !slices.Contains(done, id) {
+		if !finished[id] {
 			return false
 		}
 	}
@@ -42,24 +56,26 @@ func unblocked(s Step, done []skills.ID) bool {
 }
 
 type Diff struct {
-	Kept        []skills.ID `json:"kept"`
-	Added       []skills.ID `json:"added"`
-	Dropped     []skills.ID `json:"dropped"`
-	DoneCarried []skills.ID `json:"done_carried"`
-	DoneUnused  []skills.ID `json:"done_unused"`
-	HoursBefore int         `json:"hours_before"`
-	HoursAfter  int         `json:"hours_after"`
+	Kept          []skills.ID `json:"kept"`
+	Added         []skills.ID `json:"added"`
+	Dropped       []skills.ID `json:"dropped"`
+	DoneCarried   []skills.ID `json:"done_carried"`
+	PartlyCarried []skills.ID `json:"partly_carried"`
+	DoneUnused    []skills.ID `json:"done_unused"`
+	HoursBefore   int         `json:"hours_before"`
+	HoursAfter    int         `json:"hours_after"`
 }
 
-func Compare(before, after Path, done []skills.ID) Diff {
+func Compare(before, after Path, done Done) Diff {
 	d := Diff{
-		Kept:        []skills.ID{},
-		Added:       []skills.ID{},
-		Dropped:     []skills.ID{},
-		DoneCarried: []skills.ID{},
-		DoneUnused:  []skills.ID{},
-		HoursBefore: Summarize(before, done).HoursLeft,
-		HoursAfter:  Summarize(after, done).HoursLeft,
+		Kept:          []skills.ID{},
+		Added:         []skills.ID{},
+		Dropped:       []skills.ID{},
+		DoneCarried:   []skills.ID{},
+		PartlyCarried: []skills.ID{},
+		DoneUnused:    []skills.ID{},
+		HoursBefore:   Summarize(before, done).HoursLeft,
+		HoursAfter:    Summarize(after, done).HoursLeft,
 	}
 	for _, s := range after.Steps {
 		if before.Contains(s.SkillID) {
@@ -67,8 +83,11 @@ func Compare(before, after Path, done []skills.ID) Diff {
 		} else {
 			d.Added = append(d.Added, s.SkillID)
 		}
-		if slices.Contains(done, s.SkillID) {
+		switch {
+		case done.Covers(s):
 			d.DoneCarried = append(d.DoneCarried, s.SkillID)
+		case done.PartlyCovers(s):
+			d.PartlyCarried = append(d.PartlyCarried, s.SkillID)
 		}
 	}
 	for _, s := range before.Steps {
@@ -76,7 +95,7 @@ func Compare(before, after Path, done []skills.ID) Diff {
 			continue
 		}
 		d.Dropped = append(d.Dropped, s.SkillID)
-		if slices.Contains(done, s.SkillID) {
+		if done.Covers(s) {
 			d.DoneUnused = append(d.DoneUnused, s.SkillID)
 		}
 	}

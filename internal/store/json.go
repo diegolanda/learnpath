@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	fileVersion = 1
+	fileVersion = 2
 	dirPerm     = 0o700
 )
 
@@ -142,12 +142,18 @@ func (s *JSONStore) read() (document, error) {
 	if err != nil {
 		return document{}, fmt.Errorf("read store: %w", err)
 	}
+	var header struct {
+		Version int `json:"version"`
+	}
+	if err := json.Unmarshal(data, &header); err != nil {
+		return document{}, fmt.Errorf("%s: %w: %w", s.path, ErrCorruptStore, err)
+	}
+	if header.Version != fileVersion {
+		return document{}, fmt.Errorf("%s version %d: %w", s.path, header.Version, ErrUnknownVersion)
+	}
 	var doc document
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return document{}, fmt.Errorf("%s: %w: %w", s.path, ErrCorruptStore, err)
-	}
-	if doc.Version != fileVersion {
-		return document{}, fmt.Errorf("%s version %d: %w", s.path, doc.Version, ErrUnknownVersion)
 	}
 	if doc.Profiles == nil {
 		doc.Profiles = empty.Profiles
