@@ -71,8 +71,8 @@ func (t Target) Validate() error {
 	if t.SkillID <= 0 {
 		return fmt.Errorf("target skill id %d: %w", t.SkillID, ErrInvalidTarget)
 	}
-	if t.Level < 1 || t.Level > MaxLevel {
-		return fmt.Errorf("target %d level %d not in 1..%d: %w", t.SkillID, t.Level, MaxLevel, ErrLevelOutOfRange)
+	if t.Level < LevelAware || t.Level > LevelExpert {
+		return fmt.Errorf("target %d level %d not in %d..%d: %w", t.SkillID, t.Level, LevelAware, LevelExpert, ErrLevelOutOfRange)
 	}
 	return nil
 }

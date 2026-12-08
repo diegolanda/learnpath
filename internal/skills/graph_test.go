@@ -22,6 +22,7 @@ func TestLearnerNamesSkillsTheWayTheyTalk(t *testing.T) {
 				{typed: "Go", want: "Golang"},
 				{typed: "go", want: "Golang"},
 				{typed: "React", want: "React.js"},
+				{typed: "react", want: "React.js"},
 				{typed: "REACT.JS", want: "React.js"},
 				{typed: "  typescript  ", want: "TypeScript"},
 				{typed: "node", want: "Node.js"},
@@ -78,6 +79,19 @@ func TestLearnerSeesPrerequisitesOfATarget(t *testing.T) {
 
 				// assert
 				assertNames(t, chain, "JavaScript", "TypeScript")
+			})
+		})
+
+		t.Run("when the target is Next.js", func(t *testing.T) {
+			t.Run("then JavaScript comes before Node.js", func(t *testing.T) {
+				// arrange
+				nextJS := mustFind(t, graph, "Next.js")
+
+				// act
+				chain := graph.Ancestors(nextJS.ID)
+
+				// assert
+				assertNames(t, chain, "JavaScript", "Node.js")
 			})
 		})
 
@@ -196,7 +210,7 @@ func TestLearnerLooksUpSkillsThatDoNotExist(t *testing.T) {
 	})
 }
 
-func TestCatalogRejectsBrokenSkillFiles(t *testing.T) {
+func TestAppRefusesToStartWithABrokenCatalog(t *testing.T) {
 	t.Run("given a skills file with a broken structure", func(t *testing.T) {
 		cases := []struct {
 			fixture string

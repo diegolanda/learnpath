@@ -335,7 +335,9 @@ func TestLearnerReturnsAfterTheFileWasDamaged(t *testing.T) {
 			})
 		}
 	})
+}
 
+func TestLearnerSavesAnInvalidProfile(t *testing.T) {
 	t.Run("given a profile that is not valid", func(t *testing.T) {
 		ctx := context.Background()
 		cases := []struct {
@@ -367,7 +369,9 @@ func TestLearnerReturnsAfterTheFileWasDamaged(t *testing.T) {
 			})
 		}
 	})
+}
 
+func TestLearnerLeavesBeforeTheSaveFinishes(t *testing.T) {
 	t.Run("given a canceled request", func(t *testing.T) {
 		t.Run("when the app saves or loads", func(t *testing.T) {
 			t.Run("then both stop with the cancel error", func(t *testing.T) {

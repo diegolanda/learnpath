@@ -73,7 +73,7 @@ func TestLearnerConfirmsSkillsIntoTheProfile(t *testing.T) {
 				p = p.WithoutSkill(golang)
 
 				// assert
-				if p.LevelOf(golang) != profile.MinLevel {
+				if p.LevelOf(golang) != profile.LevelNone {
 					t.Fatalf("LevelOf after remove = %d; want 0", p.LevelOf(golang))
 				}
 			})
@@ -435,6 +435,37 @@ func TestLearnerReopensASavedProfile(t *testing.T) {
 				// assert
 				if err != nil {
 					t.Fatalf("Validate: %v", err)
+				}
+			})
+		})
+	})
+}
+
+func TestLearnerRatesSkillsOnOneScale(t *testing.T) {
+	t.Run("given the shared level scale", func(t *testing.T) {
+		want := []string{
+			"0 None – never used it",
+			"1 Aware – tutorials or reading",
+			"2 Guided – built small things with help",
+			"3 Independent – shipped a feature alone",
+			"4 Proficient – production experience, designs and reviews",
+			"5 Expert – teaches it, knows the internals",
+		}
+
+		t.Run("when every level is described", func(t *testing.T) {
+			t.Run("then each level has its one-line meaning in order", func(t *testing.T) {
+				// arrange
+				scale := profile.Scale()
+
+				// act
+				var got []string
+				for _, level := range scale {
+					got = append(got, level.Describe())
+				}
+
+				// assert
+				if !slices.Equal(got, want) {
+					t.Fatalf("scale = %q; want %q", got, want)
 				}
 			})
 		})

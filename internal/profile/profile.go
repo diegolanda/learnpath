@@ -10,13 +10,6 @@ import (
 	"github.com/diegolanda/learnpath/internal/skills"
 )
 
-const (
-	MinLevel           Level = 0
-	MaxLevel           Level = 5
-	DefaultTargetLevel Level = 3
-	PrerequisiteLevel  Level = 2
-)
-
 var (
 	ErrLevelOutOfRange = errors.New("level out of range")
 	ErrInvalidYears    = errors.New("years must be a finite number, zero or more")
@@ -26,12 +19,6 @@ var (
 	ErrDuplicateTarget = errors.New("goal lists the same skill twice")
 	ErrInvalidTarget   = errors.New("goal target has no valid skill id")
 )
-
-type Level int
-
-func (l Level) Valid() bool {
-	return l >= MinLevel && l <= MaxLevel
-}
 
 type Skill struct {
 	ID    skills.ID `json:"id"`
@@ -64,7 +51,7 @@ func (p Profile) WithSkill(s Skill) (Profile, error) {
 
 func (s Skill) Validate() error {
 	if !s.Level.Valid() {
-		return fmt.Errorf("skill %d level %d not in %d..%d: %w", s.ID, s.Level, MinLevel, MaxLevel, ErrLevelOutOfRange)
+		return fmt.Errorf("skill %d level %d not in %d..%d: %w", s.ID, s.Level, LevelNone, LevelExpert, ErrLevelOutOfRange)
 	}
 	if s.Years < 0 || math.IsNaN(s.Years) || math.IsInf(s.Years, 0) {
 		return fmt.Errorf("skill %d years %v: %w", s.ID, s.Years, ErrInvalidYears)
@@ -101,7 +88,7 @@ func (p Profile) LevelOf(id skills.ID) Level {
 			return s.Level
 		}
 	}
-	return MinLevel
+	return LevelNone
 }
 
 func (p Profile) WithGoal(g Goal) (Profile, error) {
