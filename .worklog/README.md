@@ -55,7 +55,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** git pre-commit and commit-msg hooks, Claude Code hooks (Bash guard, post-edit gofmt and lint, Stop gate) and `tools/lint`.
 - **Why:** Every gate runs locally and gives the same result each time, and the agent gets feedback before it ends a turn. Trade-off: slower commits and turns, and hook bugs block work.
 - **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): what I steered, corrected or overruled.
-- **Commits:** pending
+- **Commits:** `513bf8d`
 - **Looking back:** —
 
 ### D2. No comments in Go code, enforced by lint
@@ -67,7 +67,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** no comments in Go code. `tools/lint` fails on any other comment and runs in the hooks.
 - **Why:** Intent must live in names, types and small functions. Trade-off: no godoc for exported names, and some code needs extra renames or extracted functions.
 - **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): what I steered, corrected or overruled.
-- **Commits:** pending
+- **Commits:** `513bf8d`
 - **Looking back:** —
 
 ### D3. Layered architecture enforced by arch.json
@@ -79,7 +79,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `arch.json` gives each package a role, its allowed imports and its denied stdlib packages. `tools/lint` fails on an undeclared package or a forbidden import.
 - **Why:** Domain stays free of I/O, and `app` owns the ports, so tests use fakes. A new package or third-party import becomes an explicit decision. Trade-off: each new package needs an `arch.json` edit.
 - **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): what I steered, corrected or overruled.
-- **Commits:** pending
+- **Commits:** `513bf8d`
 - **Looking back:** —
 
 ## Anything else
