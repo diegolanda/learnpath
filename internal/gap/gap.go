@@ -84,3 +84,13 @@ func missing(p profile.Profile, wanted map[skills.ID]Item) []Item {
 	slices.SortFunc(items, func(a, b Item) int { return cmp.Compare(a.SkillID, b.SkillID) })
 	return items
 }
+
+func Priority(p profile.Profile) []skills.ID {
+	order := make([]skills.ID, 0, len(p.Goal.Targets)+len(p.Overrides.Added))
+	for _, t := range p.Goal.Targets {
+		if !p.Overrides.IsRemoved(t.SkillID) {
+			order = append(order, t.SkillID)
+		}
+	}
+	return append(order, p.Overrides.Added...)
+}

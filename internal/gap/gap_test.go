@@ -70,6 +70,36 @@ func TestLearnerSeesWhatIsMissing(t *testing.T) {
 			})
 		})
 
+		t.Run("when the learner adds Docker and asks for the path priority", func(t *testing.T) {
+			t.Run("then goal targets come first, followed by added skills", func(t *testing.T) {
+				// arrange
+				added := learner.WithOverrides(learner.Overrides.Add(docker))
+
+				// act
+				order := gap.Priority(added)
+
+				// assert
+				if want := []skills.ID{next, docker}; !slices.Equal(order, want) {
+					t.Fatalf("priority = %v; want %v", order, want)
+				}
+			})
+		})
+
+		t.Run("when the learner removes the Next.js target and adds Docker", func(t *testing.T) {
+			t.Run("then the path priority lists only Docker", func(t *testing.T) {
+				// arrange
+				changed := learner.WithOverrides(learner.Overrides.Remove(next).Add(docker))
+
+				// act
+				order := gap.Priority(changed)
+
+				// assert
+				if want := []skills.ID{docker}; !slices.Equal(order, want) {
+					t.Fatalf("priority = %v; want %v", order, want)
+				}
+			})
+		})
+
 		t.Run("when the learner removes the Next.js target", func(t *testing.T) {
 			t.Run("then Node.js, needed only by Next.js, leaves the gap too", func(t *testing.T) {
 				// arrange

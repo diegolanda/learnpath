@@ -118,6 +118,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `660600e`
 - **Looking back:** —
 
+### D7. Learning path order and hours estimate
+
+- **When:** day 1
+- **Area:** domain, path
+- **Context:** The gap gives a set of skills with a current and a required level. The learner needs one order to follow and a time estimate that can change when the goal changes.
+- **Options considered:** shortest-first topological sort; depth-only sort; goal-priority depth-first walk
+- **Choice:** Goal-priority depth-first walk. For each goal target in goal order, the path lists its unmet ancestors root first, then the target, and skips skills already listed. Added skills follow, in the order the learner added them. Other ties go to the lowest skill id. A step costs (required level − current level) × hours per level: 20 for a root skill, 12 at depth 1, 8 at depth 2.
+- **Why:** The learner works on the first goal target first, and the same gap always gives the same path, with no LLM call. Trade-off: cost is linear per level, the hours are a fixed guess per depth and not per skill, and the order cannot see links that `skills.json` does not have.
+- **Agent's role:** I proposed a shortest-first topological sort and the per-depth hours. TODO(me)
+- **Commits:** pending
+- **Looking back:** —
+
 ## Anything else
 
 Known limitations:
