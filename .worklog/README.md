@@ -139,7 +139,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `Profile.Done` becomes a map from skill id to the level reached. A step is done when the level reached is at least its required level. Below that, the step stays on the path from the level reached, with only the hours for the levels still to gain, and the diff lists it as partly carried. Marking a step done again stores the latest level, so the learner can correct a mistake. `internal/path` may now import `internal/profile` to name the level type.
 - **Why:** The profile keeps what the evidence and the learner confirmed, and progress on the path stays separate from it. Trade-off: a level reached on the path never feeds back into the gap, and one more domain package depends on `profile`. The store file moves to version 2, so files from version 1 are refused, not converted.
 - **Agent's role:** I found that carried done steps hid extra hours and asked which way to go. TODO(me)
-- **Commits:** pending
+- **Commits:** `fa69be3`
 - **Looking back:** —
 
 ## Anything else
