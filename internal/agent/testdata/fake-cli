@@ -1,0 +1,19 @@
+#!/bin/sh
+out=""
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "-o" ]; then out="$arg"; fi
+  prev="$arg"
+done
+if [ -n "$FAKE_CLI_ARGS" ]; then printf '%s\n' "$@" > "$FAKE_CLI_ARGS"; fi
+if [ -n "$FAKE_CLI_KEY" ]; then printf '%s' "${ANTHROPIC_API_KEY:-unset}" > "$FAKE_CLI_KEY"; fi
+cat > /dev/null
+case "$FAKE_CLI_MODE" in
+  answer)
+    if [ -n "$out" ]; then printf '%s' "$FAKE_CLI_ANSWER" > "$out"; else printf '%s' "$FAKE_CLI_ANSWER"; fi ;;
+  fail)
+    echo "fake failure" >&2
+    exit 3 ;;
+  silent) ;;
+  hang) exec sleep 5 ;;
+esac

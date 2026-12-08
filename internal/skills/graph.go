@@ -232,3 +232,7 @@ func sortByName(list []Skill) {
 func nameKey(name string) string {
 	return strings.Join(strings.Fields(strings.ToLower(name)), " ")
 }
+
+func (g *Graph) All() []Skill {
+	return g.sortedSkills()
+}
