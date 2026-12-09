@@ -89,14 +89,18 @@ func TestLearnerStartsTheDemo(t *testing.T) {
 		}
 
 		t.Run("when the learner opens the page", func(t *testing.T) {
-			t.Run("then the invented TypeScript profile appears and the badge names the first provider", func(t *testing.T) {
+			t.Run("then the wizard starts at step 1 and step 2 holds the invented TypeScript profile", func(t *testing.T) {
 				// arrange
 				s := start(t, args(t), failEnv)
 
 				// act
-				page := fetch(t, "http://"+s.addr+"/")
+				first := fetch(t, "http://"+s.addr+"/")
+				page := fetch(t, "http://"+s.addr+"/setup/evidence")
 
 				// assert
+				if !strings.Contains(first, "Connect your AI") {
+					t.Fatalf("the first page is not step 1")
+				}
 				typescript := typescriptYears(t)
 				for _, want := range []string{"invented demo profile", typescript, "LLM: claude · not used yet"} {
 					if !strings.Contains(page, want) {
@@ -111,9 +115,15 @@ func TestLearnerStartsTheDemo(t *testing.T) {
 				// arrange
 				s := start(t, args(t), failEnv)
 				form := url.Values{"username": {"ana-rojas-demo"}}
+				req, err := http.NewRequest(http.MethodPost, "http://"+s.addr+"/import/github", strings.NewReader(form.Encode()))
+				if err != nil {
+					t.Fatalf("request: %v", err)
+				}
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				req.Header.Set("Referer", "http://"+s.addr+"/setup/evidence")
 
 				// act
-				res, err := http.PostForm("http://"+s.addr+"/import/github", form)
+				res, err := http.DefaultClient.Do(req)
 
 				// assert
 				if err != nil {

@@ -30,7 +30,7 @@ func TestLearnerImportsGitHubProfile(t *testing.T) {
 				s := newSite(t, false)
 
 				// act
-				res := s.get("/")
+				res := s.get("/setup/evidence")
 
 				// assert
 				mustContain(t, res, `action="/import/github"`, `value="ana-rojas-demo"`, "via demo data")

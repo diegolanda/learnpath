@@ -14,9 +14,31 @@ import (
 )
 
 func TestLearnerOpensThePage(t *testing.T) {
+	t.Run("given a learner with skills and a resolved goal", func(t *testing.T) {
+		t.Run("when they open the app", func(t *testing.T) {
+			t.Run("then they land on the dashboard with the gap, the path and links back to the setup", func(t *testing.T) {
+				// arrange
+				s := newSite(t, false)
+				s.post("/skills", url.Values{"name": {"TypeScript"}, "level": {"4"}, "years": {"6"}})
+				s.setGoal(backendGoal)
+				home := s.get("/")
+
+				// act
+				res := s.get(home.header.Get("Location"))
+
+				// assert
+				if home.code != http.StatusSeeOther || home.header.Get("Location") != "/dashboard" {
+					t.Fatalf("status = %d, location %q; want a redirect to /dashboard", home.code, home.header.Get("Location"))
+				}
+				mustContain(t, res, "Missing for this goal", "Learning path and progress", `href="/setup/evidence"`, "Edit evidence", "Change goal")
+				mustNotContain(t, res, "Import evidence", `class="goal-form"`)
+			})
+		})
+	})
+
 	t.Run("given a learner with no profile yet", func(t *testing.T) {
 		t.Run("when they open the page", func(t *testing.T) {
-			t.Run("then the three sections, the import forms and the unused LLM badge appear", func(t *testing.T) {
+			t.Run("then they are sent to step 1 of the setup wizard", func(t *testing.T) {
 				// arrange
 				s := newSite(t, false)
 
@@ -24,10 +46,24 @@ func TestLearnerOpensThePage(t *testing.T) {
 				res := s.get("/")
 
 				// assert
+				if res.code != http.StatusSeeOther || res.header.Get("Location") != "/setup/ai" {
+					t.Fatalf("status = %d, location %q; want a redirect to /setup/ai", res.code, res.header.Get("Location"))
+				}
+			})
+
+			t.Run("then step 1 shows the stepper, the AI providers and the unused LLM badge", func(t *testing.T) {
+				// arrange
+				s := newSite(t, false)
+
+				// act
+				res := s.get("/setup/ai")
+
+				// assert
 				if res.code != http.StatusOK {
 					t.Fatalf("status = %d", res.code)
 				}
-				mustContain(t, res, "Skill profile", "Goal and gap analysis", "Learning path and progress", "Import evidence", `action="/import/resume"`, "LLM: claude · not used yet", "/static/htmx.min.js")
+				mustContain(t, res, `aria-current="step"`, "Connect your AI", "claude CLI", "ANTHROPIC_API_KEY", "Continue without AI", "LLM: claude · not used yet", "/static/htmx.min.js")
+				mustNotContain(t, res, "Import evidence", "Learning path and progress")
 			})
 
 			t.Run("then the page script is served", func(t *testing.T) {
@@ -291,7 +327,7 @@ func TestLearnerWorksOnAStep(t *testing.T) {
 					t.Fatalf("HX-Retarget = %q; the check must only replace the verdict", res.header.Get("HX-Retarget"))
 				}
 				mustContain(t, res, fmt.Sprintf(`id="verdict-%d"`, s.id("API")), "Done. tests cover every handler", fmt.Sprintf(`formaction="/steps/%d/done"`, s.id("API")), "Confirm done")
-				mustContain(t, s.get("/"), "0 of 3 steps done")
+				mustContain(t, s.get("/dashboard"), "0 of 3 steps done")
 			})
 
 			t.Run("then pressing Confirm done marks API done", func(t *testing.T) {

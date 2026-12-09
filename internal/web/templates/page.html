@@ -39,11 +39,15 @@
 {{define "board"}}<main id="board" class="board">
 {{with .Notice}}{{if .Text}}<p class="notice {{if .Error}}notice-error{{else}}notice-info{{end}}" role="{{if .Error}}alert{{else}}status{{end}}">{{.Text}}</p>{{end}}{{end}}
 <datalist id="catalog">{{range .Catalog}}<option value="{{.}}"></option>{{end}}</datalist>
+{{if .Step}}{{template "stepper" .}}{{end}}
+{{if eq .Step 1}}{{template "connect" .Agent}}{{end}}
 {{with .Import.Pending}}{{template "proposal" .}}{{end}}
 
+{{if .Show.Profile}}
 <section aria-labelledby="profile-h" class="col col-profile">
 <div class="section-title"><span class="num">01</span><h2 id="profile-h">Skill profile</h2></div>
 
+{{if .Show.Imports}}
 <div class="card">
 <h3 class="caps">Import evidence</h3>
 <form class="import-row import-form" method="post" action="/import/linkedin" enctype="multipart/form-data" hx-post="/import/linkedin" hx-encoding="multipart/form-data" hx-disabled-elt="find .btn-primary, find .btn-demo">
@@ -75,7 +79,9 @@
 </div>
 </form>
 </div>
+{{end}}
 
+{{if .Show.Style}}
 {{with .Style}}<div class="card style-card">
 <div class="row-between"><h3 class="caps">How you work</h3><span class="small muted">Step briefs use this</span></div>
 <p class="strong">{{.Summary}}</p>
@@ -85,6 +91,7 @@
 <li><span class="muted">Pace</span> {{if .SmallSteps}}Ships in small, frequent commits{{else}}Ships in larger batches{{end}}</li>
 </ul>
 </div>{{end}}
+{{end}}
 
 <div class="card">
 <h3 class="caps">Your skills</h3>
@@ -117,12 +124,16 @@
 </div>
 </form>
 </div>
+{{if eq .Step 2}}<div class="wizard-next">{{if .Skills}}<a class="btn btn-primary" href="/setup/goal">Continue</a>{{else}}<p class="small muted">Add or import at least one skill to continue.</p>{{end}}</div>{{end}}
 </section>
+{{end}}
 
 <div class="col col-main">
+{{if .Show.GoalSection}}
 <section aria-labelledby="goal-h" class="col">
 <div class="section-title"><span class="num">02</span><h2 id="goal-h">Goal and gap analysis</h2></div>
 
+{{if .Show.Goal}}
 <div class="card">
 <form class="goal-form" method="post" action="/goal" hx-post="/goal" hx-disabled-elt="find button">
 <div class="goal-text">
@@ -140,7 +151,11 @@
 {{end}}
 {{if .Goal.Warnings}}<div class="warnings" role="status">{{len .Goal.Warnings}} warning{{if gt (len .Goal.Warnings) 1}}s{{end}}:<ul>{{range .Goal.Warnings}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
 </div>
+{{if eq .Step 3}}{{with .Change}}{{template "change" .}}{{end}}
+<div class="wizard-next">{{if .Goal.Has}}<a class="btn btn-primary" href="/dashboard">Continue</a>{{else}}<p class="small muted">Resolve a goal to continue.</p>{{end}}</div>{{end}}
+{{end}}
 
+{{if .Show.Gap}}
 <div class="card">
 <div class="row-between">
 <h3 class="caps">Missing for this goal · {{len .Gap}} skill{{if ne (len .Gap) 1}}s{{end}}</h3>
@@ -157,9 +172,12 @@
 </form>
 {{if .Removed}}<p class="small muted">Removed skills stay out when the gap is computed again.</p>{{end}}
 </div>
+{{end}}
 
 </section>
+{{end}}
 
+{{if .Show.Path}}
 <section aria-labelledby="path-h" class="col">
 <div class="section-title"><span class="num">03</span><h2 id="path-h">Learning path and progress</h2></div>
 
@@ -197,6 +215,7 @@
 {{end}}
 </ol>
 </section>
+{{end}}
 </div>
 </main>{{end}}
 
@@ -283,3 +302,22 @@
 </div>
 </form>
 </div>{{end}}
+
+{{define "stepper"}}<nav class="stepper" aria-label="Setup steps"><ol>{{range .Stepper}}<li class="{{if .Current}}step-current{{else if .Done}}step-done{{end}}"><a href="{{.Path}}"{{if .Current}} aria-current="step"{{end}}><span class="mono">{{.Number}}</span> {{.Title}}</a></li>{{end}}</ol>
+{{if eq .Step 4}}<div class="stepper-links"><a href="/setup/evidence">Edit evidence</a> <a href="/setup/goal">Change goal</a></div>{{end}}</nav>{{end}}
+
+{{define "connect"}}<section aria-labelledby="connect-h" class="card connect">
+<h2 id="connect-h">Connect your AI</h2>
+<p class="small muted">learnpath uses an AI to read your evidence, resolve goals and write step briefs. Without one, it uses rule-based results.</p>
+<ul class="providers">
+<li><span class="strong">claude CLI</span> {{if .ClaudeCLI}}<span class="pill pill-done">found</span>{{else}}<span class="pill pill-blocked">not found</span>{{end}}</li>
+<li><span class="strong">codex CLI</span> {{if .CodexCLI}}<span class="pill pill-done">found</span>{{else}}<span class="pill pill-blocked">not found</span>{{end}}</li>
+<li><span class="strong">ANTHROPIC_API_KEY</span> {{if .APIKeySet}}<span class="pill pill-done">set</span>{{else}}<span class="pill pill-blocked">not set</span>{{end}}</li>
+</ul>
+{{if .RulesOnly}}<p class="small">Rule-based mode is on.</p>{{end}}
+<div class="connect-actions">
+<form method="post" action="/setup/ai/test" hx-post="/setup/ai/test" hx-disabled-elt="find button"><button type="submit" class="btn">Test connection<span class="busy"> · asking…</span></button></form>
+<form method="post" action="/setup/ai/continue"><button type="submit" class="btn btn-primary">Continue</button></form>
+<form method="post" action="/setup/ai/rules"><button type="submit" class="btn">Continue without AI</button></form>
+</div>
+</section>{{end}}

@@ -26,6 +26,7 @@ func (s *Server) renderPage(w http.ResponseWriter, r *http.Request, notice notic
 		return
 	}
 	b.Notice, b.Change = notice, change
+	b = s.withStep(r, b)
 	s.write(w, r, code, "page", pageView{Label: s.profileLabel, Status: s.statusView(false), Board: b})
 }
 
@@ -38,7 +39,7 @@ func (s *Server) respond(w http.ResponseWriter, r *http.Request, notice noticeVi
 	}
 	if !isHTMX(r) {
 		if err == nil && change == nil {
-			http.Redirect(w, r, "/", http.StatusSeeOther)
+			http.Redirect(w, r, s.returnPath(r), http.StatusSeeOther)
 			return
 		}
 		s.renderPage(w, r, notice, change, code)
@@ -50,6 +51,7 @@ func (s *Server) respond(w http.ResponseWriter, r *http.Request, notice noticeVi
 		return
 	}
 	b.Notice, b.Change = notice, change
+	b = s.withStep(r, b)
 	s.write(w, r, code, "board-update", struct {
 		Board  boardView
 		Status statusView

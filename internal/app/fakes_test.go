@@ -193,3 +193,9 @@ func (a *fakeAgent) calls() (goals, briefs, checks int) {
 	defer a.mu.Unlock()
 	return a.goalCalls, a.briefCalls, a.checkCalls
 }
+
+func (a *fakeAgent) Ping(context.Context) (app.Outcome, error) {
+	return app.Outcome{Source: "claude"}, nil
+}
+
+func (a *fakeAgent) UseRulesOnly(bool) {}

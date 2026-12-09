@@ -308,3 +308,9 @@ func confirmAction(t *testing.T, res response) string {
 	action, _, _ = strings.Cut(action, `"`)
 	return action
 }
+
+func (a *fakeAgent) Ping(context.Context) (app.Outcome, error) {
+	return app.Outcome{Source: "claude"}, nil
+}
+
+func (a *fakeAgent) UseRulesOnly(bool) {}

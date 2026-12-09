@@ -48,6 +48,9 @@ type UseCases interface {
 	AcceptImport(ctx context.Context, id string, accepted app.Accepted) (profile.Profile, error)
 	ImportLinkedIn(ctx context.Context, archive io.ReaderAt, size int64) (app.Import, error)
 	ImportResume(ctx context.Context, text string) (app.Import, error)
+	AgentStatus() app.AgentStatus
+	TestAgent(ctx context.Context) (app.Outcome, error)
+	UseRulesOnly(on bool)
 }
 
 type Config struct {
@@ -78,11 +81,13 @@ type Server struct {
 
 	mu          sync.Mutex
 	llm         llmStatus
+	llmStart    llmStatus
 	proposal    *app.GoalProposal
 	pending     *app.GoalProposal
 	pendingGoal string
 	imported    *app.Import
 	importSeq   uint64
+	aiDone      bool
 }
 
 type llmStatus struct {
@@ -114,6 +119,7 @@ func New(cfg Config) (*Server, error) {
 		pages:        pages,
 		mux:          http.NewServeMux(),
 		llm:          initialStatus(cfg.Providers),
+		llmStart:     initialStatus(cfg.Providers),
 	}
 	s.routes()
 	return s, nil
@@ -172,7 +178,14 @@ func isLoopback(hostport string) bool {
 func (s *Server) routes() {
 	static, _ := fs.Sub(staticFiles, "static")
 	s.mux.Handle("GET /static/", noListing(http.StripPrefix("/static/", http.FileServerFS(static))))
-	s.mux.HandleFunc("GET /{$}", s.page)
+	s.mux.HandleFunc("GET /{$}", s.home)
+	s.mux.HandleFunc("GET /setup/ai", s.page)
+	s.mux.HandleFunc("GET /setup/evidence", s.page)
+	s.mux.HandleFunc("GET /setup/goal", s.page)
+	s.mux.HandleFunc("GET /dashboard", s.page)
+	s.mux.HandleFunc("POST /setup/ai/test", s.testAgent)
+	s.mux.HandleFunc("POST /setup/ai/continue", s.continueWithAI)
+	s.mux.HandleFunc("POST /setup/ai/rules", s.continueWithoutAI)
 	s.mux.HandleFunc("POST /skills", s.setSkillForm)
 	s.mux.HandleFunc("POST /goal", s.resolveGoalForm)
 	s.mux.HandleFunc("POST /goal/apply", s.applyGoalForm)

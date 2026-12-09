@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"syscall"
 	"time"
@@ -155,7 +156,7 @@ func build(ctx context.Context, opts options, getenv func(string) string, logger
 	}
 	sources := app.Sources{GitHub: source.importer, LinkedIn: linkedin.NewReader(graph, time.Now), Resume: resume.NewReader(graph)}
 	return web.New(web.Config{
-		App:          app.NewService(graph, profiles, learner, sources),
+		App:          app.NewService(graph, profiles, learner, sources).WithAgentStatus(agentStatus(getenv)),
 		DemoLinkedIn: demoExport,
 		DemoResume:   demoResume,
 		Graph:        graph,
@@ -218,4 +219,17 @@ func serve(ctx context.Context, server *http.Server, listener net.Listener, logg
 		return fmt.Errorf("serve: %w", err)
 	}
 	return nil
+}
+
+func agentStatus(getenv func(string) string) app.AgentStatus {
+	return app.AgentStatus{
+		ClaudeCLI: onPath("claude"),
+		CodexCLI:  onPath("codex"),
+		APIKeySet: getenv("ANTHROPIC_API_KEY") != "",
+	}
+}
+
+func onPath(name string) bool {
+	_, err := exec.LookPath(name)
+	return err == nil
 }

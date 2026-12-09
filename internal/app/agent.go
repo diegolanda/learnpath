@@ -13,6 +13,15 @@ type Agent interface {
 	Assess(ctx context.Context, signals Signals) (Assessment, error)
 	StepBrief(ctx context.Context, step path.Step, learner profile.Profile, style profile.WorkingStyle) (Brief, error)
 	CheckDone(ctx context.Context, step path.Step, evidenceText string) (DoneCheck, error)
+	Ping(ctx context.Context) (Outcome, error)
+	UseRulesOnly(on bool)
+}
+
+type AgentStatus struct {
+	ClaudeCLI bool `json:"claude_cli"`
+	CodexCLI  bool `json:"codex_cli"`
+	APIKeySet bool `json:"api_key_set"`
+	RulesOnly bool `json:"rules_only"`
 }
 
 type Outcome struct {

@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/diegolanda/learnpath/internal/app"
@@ -36,6 +37,7 @@ type Agent struct {
 	budget    time.Duration
 	breaker   *breaker
 	log       *slog.Logger
+	rulesOnly atomic.Bool
 }
 
 var _ app.Agent = (*Agent)(nil)
@@ -76,6 +78,9 @@ type answered[T any] struct {
 
 func ask[T any](ctx context.Context, a *Agent, t task[T]) (answered[T], error) {
 	var warnings []string
+	if a.rulesOnly.Load() {
+		return answered[T]{outcome: app.Outcome{Source: SourceFallback, Degraded: true, Warnings: []string{"rule-based mode was chosen in setup"}}}, nil
+	}
 	if len(a.providers) == 0 {
 		warnings = append(warnings, "no LLM provider is turned on or installed")
 	}
