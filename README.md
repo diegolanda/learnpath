@@ -4,7 +4,7 @@ learnpath builds a learner's skill profile from evidence they already have: GitH
 
 ## Stack
 
-- Go, with the standard library only. `go.mod` sets `go 1.27.5`. With an older `go` command and the default `GOTOOLCHAIN=auto`, Go downloads 1.27.5 itself.
+- Go 1.27, with the standard library only. `go.mod` sets `go 1.27.5`. With an older `go` command and the default `GOTOOLCHAIN=auto`, Go downloads 1.27.5 itself.
 - `net/http` and `html/template` render the page. htmx swaps page fragments. htmx is one vendored file that the binary embeds and serves.
 - Profiles are stored in one JSON file.
 - No database, no Node.js toolchain and no third-party Go modules.

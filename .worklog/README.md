@@ -35,7 +35,7 @@ The first command should list the commits for that decision. The second should s
 
 |                                 |     |
 | ------------------------------- | --- |
-| Stack you built in              |     |
+| Stack you built in              | Go 1.27 (home stack TypeScript, medium tier) |
 | Interface (API, CLI, UI, other) |     |
 | Coding agent(s) and model(s)    |     |
 | LLM used in the agent feature   |     |

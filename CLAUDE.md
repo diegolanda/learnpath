@@ -1,6 +1,6 @@
 # learnpath — Go learning-path service
 
-Hackathon entry for "Go beyond your stack". Stack: **Go 1.24** (home stack TypeScript → Go is the  
+Hackathon entry for "Go beyond your stack". Stack: **Go 1.27** (home stack TypeScript → Go is the  
 medium tier). 
 
 ## Product
