@@ -42,8 +42,13 @@ func runCLI(ctx context.Context, binary string, args []string, stdin string) ([]
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s is not installed or not on PATH", ErrUnavailable, binary)
 	}
+	workdir, err := os.MkdirTemp("", "learnpath-cli-*")
+	if err != nil {
+		return nil, fmt.Errorf("%w: create an empty working directory: %v", ErrFailed, err)
+	}
+	defer os.RemoveAll(workdir)
 	cmd := exec.CommandContext(ctx, resolved, args...)
-	cmd.Dir = os.TempDir()
+	cmd.Dir = workdir
 	cmd.Env = withoutAPIKey(os.Environ())
 	cmd.Stdin = strings.NewReader(stdin)
 	cmd.WaitDelay = killGrace

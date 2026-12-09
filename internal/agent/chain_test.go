@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/diegolanda/learnpath/internal/agent"
 	"github.com/diegolanda/learnpath/internal/profile"
@@ -212,6 +213,129 @@ func TestLearnerGetsAnAnswerWhenEveryProviderFails(t *testing.T) {
 				}
 				if len(got.Targets) != 0 || !hasWarning(got.Outcome, "add target skills by hand") {
 					t.Fatalf("got = %+v; want no targets and a warning", got)
+				}
+			})
+		})
+	})
+}
+
+func TestAgentAnswersWithinItsTimeBudget(t *testing.T) {
+	t.Run("given providers that hang or fail", func(t *testing.T) {
+		graph := loadCatalog(t)
+		const slack = 150 * time.Millisecond
+
+		t.Run("when the goal is resolved", func(t *testing.T) {
+			t.Run("then a provider gets only the time left in the budget", func(t *testing.T) {
+				// arrange
+				claude, codex := scripted("claude", reply{hang: true}), scripted("codex", reply{hang: true})
+				budget := 250 * time.Millisecond
+				a := newAgentWith(graph, agent.Config{Providers: []agent.Provider{claude, codex}, Timeout: time.Second, Budget: budget})
+				start := time.Now()
+
+				// act
+				got, err := a.ResolveGoal(context.Background(), profile.GoalStack, "Learn Docker")
+
+				// assert
+				elapsed := time.Since(start)
+				if err != nil || elapsed > budget+slack {
+					t.Fatalf("ResolveGoal err = %v after %s; want the fallback within %s", err, elapsed, budget)
+				}
+				if codex.calls() != 0 || !hasWarning(got.Outcome, "codex: skipped, the 250ms budget for this answer is used up") {
+					t.Fatalf("codex calls = %d, warnings = %q; want codex skipped", codex.calls(), got.Warnings)
+				}
+			})
+		})
+
+		t.Run("when the goal is resolved a second time", func(t *testing.T) {
+			t.Run("then both broken providers are skipped without a call", func(t *testing.T) {
+				// arrange
+				claude, codex := scripted("claude", reply{hang: true}, reply{hang: true}), broken("codex")
+				a := newAgentWith(graph, agent.Config{Providers: []agent.Provider{claude, codex}, Timeout: 200 * time.Millisecond})
+				if _, err := a.ResolveGoal(context.Background(), profile.GoalStack, "Learn Docker"); err != nil {
+					t.Fatalf("first ResolveGoal: %v", err)
+				}
+				start := time.Now()
+
+				// act
+				got, err := a.ResolveGoal(context.Background(), profile.GoalStack, "Learn Docker")
+
+				// assert
+				if err != nil || time.Since(start) > slack {
+					t.Fatalf("second ResolveGoal err = %v after %s; want an immediate fallback", err, time.Since(start))
+				}
+				if claude.calls() != 1 || codex.calls() != 1 {
+					t.Fatalf("calls: claude %d, codex %d; want 1 each", claude.calls(), codex.calls())
+				}
+				if !hasWarning(got.Outcome, "claude: skipped after a recent failure") || !hasWarning(got.Outcome, "codex: skipped after a recent failure") {
+					t.Fatalf("warnings = %q; want both providers skipped", got.Warnings)
+				}
+			})
+		})
+
+		t.Run("when the budget cuts a healthy provider short", func(t *testing.T) {
+			t.Run("then only the provider that used its full timeout is skipped next time", func(t *testing.T) {
+				// arrange
+				golang := find(t, graph, "Golang")
+				claude := scripted("claude", reply{hang: true})
+				codex := scripted("codex", reply{hang: true}, reply{out: goalJSON(golang)})
+				a := newAgentWith(graph, agent.Config{Providers: []agent.Provider{claude, codex}, Timeout: 200 * time.Millisecond, Budget: 300 * time.Millisecond})
+				first, err := a.ResolveGoal(context.Background(), profile.GoalStack, "Learn Go")
+				if err != nil || !hasWarning(first.Outcome, "codex: provider timed out after") {
+					t.Fatalf("first ResolveGoal = %+v, %v; want codex cut short by the budget", first.Outcome, err)
+				}
+
+				// act
+				got, err := a.ResolveGoal(context.Background(), profile.GoalStack, "Learn Go")
+
+				// assert
+				if err != nil || got.Source != "codex" || claude.calls() != 1 {
+					t.Fatalf("second ResolveGoal = %+v, %v, claude calls %d; want claude skipped and codex to answer", got.Outcome, err, claude.calls())
+				}
+			})
+		})
+
+		t.Run("when the cooldown is over", func(t *testing.T) {
+			t.Run("then the provider is tried again", func(t *testing.T) {
+				// arrange
+				golang := find(t, graph, "Golang")
+				claude := scripted("claude", reply{err: agent.ErrFailed}, reply{out: goalJSON(golang)})
+				cooldown := 100 * time.Millisecond
+				a := newAgentWith(graph, agent.Config{Providers: []agent.Provider{claude}, Timeout: testTimeout, Cooldown: cooldown})
+				if _, err := a.ResolveGoal(context.Background(), profile.GoalStack, "Learn Go"); err != nil {
+					t.Fatalf("first ResolveGoal: %v", err)
+				}
+				time.Sleep(cooldown + 50*time.Millisecond)
+
+				// act
+				got, err := a.ResolveGoal(context.Background(), profile.GoalStack, "Learn Go")
+
+				// assert
+				if err != nil || got.Source != "claude" || claude.calls() != 2 {
+					t.Fatalf("ResolveGoal = %+v, %v, claude calls %d; want claude to answer again", got.Outcome, err, claude.calls())
+				}
+			})
+		})
+	})
+
+	t.Run("given a claude that gave invalid JSON twice", func(t *testing.T) {
+		graph := loadCatalog(t)
+		golang := find(t, graph, "Golang")
+
+		t.Run("when the goal is resolved again", func(t *testing.T) {
+			t.Run("then claude is not skipped, because it is reachable", func(t *testing.T) {
+				// arrange
+				claude := scripted("claude", reply{out: "no"}, reply{out: "still no"}, reply{out: goalJSON(golang)})
+				a := newAgent(graph, claude)
+				if _, err := a.ResolveGoal(context.Background(), profile.GoalStack, "Learn Go"); err != nil {
+					t.Fatalf("first ResolveGoal: %v", err)
+				}
+
+				// act
+				got, err := a.ResolveGoal(context.Background(), profile.GoalStack, "Learn Go")
+
+				// assert
+				if err != nil || got.Source != "claude" {
+					t.Fatalf("ResolveGoal = %+v, %v; want claude to answer", got.Outcome, err)
 				}
 			})
 		})

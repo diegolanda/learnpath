@@ -68,11 +68,12 @@ func (f *fakeProvider) calls() int {
 }
 
 func newAgent(graph *skills.Graph, providers ...agent.Provider) *agent.Agent {
-	return agent.New(graph, agent.Config{
-		Providers: providers,
-		Timeout:   testTimeout,
-		Logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
-	})
+	return newAgentWith(graph, agent.Config{Providers: providers, Timeout: testTimeout})
+}
+
+func newAgentWith(graph *skills.Graph, cfg agent.Config) *agent.Agent {
+	cfg.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	return agent.New(graph, cfg)
 }
 
 func loadCatalog(t *testing.T) *skills.Graph {

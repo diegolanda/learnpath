@@ -15,11 +15,17 @@ import (
 	"github.com/diegolanda/learnpath/internal/skills"
 )
 
-const DefaultTimeout = 45 * time.Second
+const (
+	DefaultTimeout  = 45 * time.Second
+	DefaultBudget   = 50 * time.Second
+	DefaultCooldown = 5 * time.Minute
+)
 
 type Config struct {
 	Providers []Provider
 	Timeout   time.Duration
+	Budget    time.Duration
+	Cooldown  time.Duration
 	Logger    *slog.Logger
 }
 
@@ -27,20 +33,33 @@ type Agent struct {
 	graph     *skills.Graph
 	providers []Provider
 	timeout   time.Duration
+	budget    time.Duration
+	breaker   *breaker
 	log       *slog.Logger
 }
 
 var _ app.Agent = (*Agent)(nil)
 
 func New(graph *skills.Graph, cfg Config) *Agent {
-	a := &Agent{graph: graph, providers: cfg.Providers, timeout: cfg.Timeout, log: cfg.Logger}
-	if a.timeout <= 0 {
-		a.timeout = DefaultTimeout
+	a := &Agent{
+		graph:     graph,
+		providers: cfg.Providers,
+		timeout:   orDefault(cfg.Timeout, DefaultTimeout),
+		budget:    orDefault(cfg.Budget, DefaultBudget),
+		breaker:   newBreaker(orDefault(cfg.Cooldown, DefaultCooldown)),
+		log:       cfg.Logger,
 	}
 	if a.log == nil {
 		a.log = slog.Default()
 	}
 	return a
+}
+
+func orDefault(d, fallback time.Duration) time.Duration {
+	if d <= 0 {
+		return fallback
+	}
+	return d
 }
 
 type task[T any] struct {
@@ -60,8 +79,19 @@ func ask[T any](ctx context.Context, a *Agent, t task[T]) (answered[T], error) {
 	if len(a.providers) == 0 {
 		warnings = append(warnings, "no LLM provider is turned on or installed")
 	}
+	deadline := time.Now().Add(a.budget)
 	for _, p := range a.providers {
-		value, notes, err := tryProvider(ctx, a, p, t)
+		if until, open := a.breaker.openUntil(p.Name()); open {
+			warnings = append(warnings, fmt.Sprintf("%s: skipped after a recent failure, can be tried again after %s", p.Name(), until.Format(time.TimeOnly)))
+			continue
+		}
+		left := time.Until(deadline)
+		if left <= 0 {
+			warnings = append(warnings, fmt.Sprintf("%s: skipped, the %s budget for this answer is used up", p.Name(), a.budget))
+			continue
+		}
+		limit := min(a.timeout, left)
+		value, notes, err := tryProvider(ctx, a, p, t, limit)
 		if err == nil {
 			outcome := app.Outcome{Source: p.Name(), Warnings: append(warnings, notes...)}
 			return answered[T]{value: value, outcome: outcome, ok: true}, nil
@@ -69,20 +99,30 @@ func ask[T any](ctx context.Context, a *Agent, t task[T]) (answered[T], error) {
 		if ctx.Err() != nil {
 			return answered[T]{}, fmt.Errorf("%s: %w", t.name, ctx.Err())
 		}
+		if isBroken(err, limit < a.timeout) {
+			a.breaker.trip(p.Name())
+		}
 		a.log.Warn("llm provider failed", "task", t.name, "provider", p.Name(), "err", err)
 		warnings = append(warnings, fmt.Sprintf("%s: %v", p.Name(), err))
 	}
 	return answered[T]{outcome: app.Outcome{Source: SourceFallback, Degraded: true, Warnings: warnings}}, nil
 }
 
-func tryProvider[T any](ctx context.Context, a *Agent, p Provider, t task[T]) (T, []string, error) {
+func isBroken(err error, cutByBudget bool) bool {
+	if errors.Is(err, ErrInvalidAnswer) {
+		return false
+	}
+	return !(cutByBudget && errors.Is(err, ErrTimeout))
+}
+
+func tryProvider[T any](ctx context.Context, a *Agent, p Provider, t task[T], limit time.Duration) (T, []string, error) {
 	var zero T
-	callCtx, cancel := context.WithTimeout(ctx, a.timeout)
+	callCtx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	prompt := t.prompt
 	var invalid error
 	for range 2 {
-		out, err := a.complete(ctx, callCtx, p, prompt)
+		out, err := complete(ctx, callCtx, p, prompt, limit)
 		if err != nil {
 			return zero, nil, err
 		}
@@ -96,10 +136,10 @@ func tryProvider[T any](ctx context.Context, a *Agent, p Provider, t task[T]) (T
 	return zero, nil, fmt.Errorf("%w, also after one repair: %v", ErrInvalidAnswer, invalid)
 }
 
-func (a *Agent) complete(ctx, callCtx context.Context, p Provider, prompt string) (string, error) {
+func complete(ctx, callCtx context.Context, p Provider, prompt string, limit time.Duration) (string, error) {
 	out, err := p.Complete(callCtx, prompt)
 	if ctx.Err() == nil && errors.Is(callCtx.Err(), context.DeadlineExceeded) {
-		return "", fmt.Errorf("%w after %s", ErrTimeout, a.timeout)
+		return "", fmt.Errorf("%w after %s", ErrTimeout, limit.Round(time.Millisecond))
 	}
 	if err != nil {
 		return "", err

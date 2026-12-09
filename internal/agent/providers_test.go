@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/diegolanda/learnpath/internal/agent"
 	"github.com/diegolanda/learnpath/internal/profile"
@@ -126,6 +127,50 @@ func TestClaudeCLIAnswersHeadless(t *testing.T) {
 			}
 		})
 
+		t.Run("when the CLI runs", func(t *testing.T) {
+			t.Run("then it works in a new empty directory that is removed afterwards", func(t *testing.T) {
+				// arrange
+				binary, _ := fakeCLI(t, "answer", `{"is_error":false,"result":"{}"}`)
+				pwdFile := filepath.Join(t.TempDir(), "pwd.txt")
+				t.Setenv("FAKE_CLI_PWD", pwdFile)
+
+				// act
+				_, err := agent.ClaudeCLI{Binary: binary}.Complete(ctx, "check this step")
+
+				// assert
+				lines := readArgs(t, pwdFile)
+				if err != nil || len(lines) != 2 {
+					t.Fatalf("Complete err = %v, pwd record = %q", err, lines)
+				}
+				dir, entries := lines[0], lines[1]
+				if !strings.Contains(filepath.Base(dir), "learnpath-cli-") || entries != "0" {
+					t.Fatalf("working dir %q had %s entries; want a new empty learnpath-cli dir", dir, entries)
+				}
+				if _, statErr := os.Stat(dir); !errors.Is(statErr, os.ErrNotExist) {
+					t.Fatalf("working dir %q still exists (stat err %v)", dir, statErr)
+				}
+			})
+		})
+
+		t.Run("when the binary is not installed", func(t *testing.T) {
+			t.Run("then the fallback answers at once, without waiting for the timeout", func(t *testing.T) {
+				// arrange
+				a := newAgentWith(loadCatalog(t), agent.Config{Providers: []agent.Provider{agent.ClaudeCLI{Binary: "/nonexistent/claude"}}, Timeout: 5 * time.Second})
+				start := time.Now()
+
+				// act
+				got, err := a.ResolveGoal(ctx, profile.GoalStack, "Learn Docker")
+
+				// assert
+				if err != nil || !hasWarning(got.Outcome, "claude: provider is not available") {
+					t.Fatalf("ResolveGoal = %+v, %v; want an unavailable warning", got.Outcome, err)
+				}
+				if elapsed := time.Since(start); elapsed > 100*time.Millisecond {
+					t.Fatalf("took %s; a missing binary must not wait", elapsed)
+				}
+			})
+		})
+
 		t.Run("when the CLI hangs past the timeout", func(t *testing.T) {
 			t.Run("then the process is stopped and the fallback answers", func(t *testing.T) {
 				// arrange
@@ -171,6 +216,60 @@ func TestCodexCLIAnswersHeadless(t *testing.T) {
 					t.Fatalf("args = %q; the prompt must come from stdin", args)
 				}
 			})
+		})
+	})
+}
+
+func TestCodexCLIWithoutAnAnswerFile(t *testing.T) {
+	t.Run("given a codex CLI that exits without writing its answer file", func(t *testing.T) {
+		t.Run("when it is called", func(t *testing.T) {
+			t.Run("then the output is reported as empty", func(t *testing.T) {
+				// arrange
+				binary, _ := fakeCLI(t, "silent", "")
+
+				// act
+				_, err := agent.CodexCLI{Binary: binary}.Complete(context.Background(), "check this step")
+
+				// assert
+				if !errors.Is(err, agent.ErrEmptyOutput) {
+					t.Fatalf("err = %v; want ErrEmptyOutput", err)
+				}
+			})
+		})
+	})
+}
+
+func TestOperatorChoosesTheAPIModel(t *testing.T) {
+	t.Run("given the api mode and a key in the environment", func(t *testing.T) {
+		cases := []struct {
+			name  string
+			model string
+			want  string
+		}{
+			{"then LEARNPATH_API_MODEL sets the model", "claude-sonnet-5-5", "claude-sonnet-5-5"},
+			{"then the default model is used when it is unset", "", agent.DefaultAPIModel},
+		}
+
+		t.Run("when the providers are built", func(t *testing.T) {
+			for _, c := range cases {
+				t.Run(c.name, func(t *testing.T) {
+					// arrange
+					env := map[string]string{"ANTHROPIC_API_KEY": "test-key-not-real", "LEARNPATH_API_MODEL": c.model}
+					setup := agent.SetupFromEnv(agent.ModeAPI, func(k string) string { return env[k] })
+
+					// act
+					providers := agent.Providers(setup)
+
+					// assert
+					if len(providers) != 1 {
+						t.Fatalf("providers = %v; want one API provider", providers)
+					}
+					api, ok := providers[0].(agent.AnthropicAPI)
+					if !ok || !strings.Contains(api.String(), `Model: "`+c.want+`"`) || api.Key != env["ANTHROPIC_API_KEY"] {
+						t.Fatalf("provider = %v; want the API provider with model %q", providers[0], c.want)
+					}
+				})
+			}
 		})
 	})
 }

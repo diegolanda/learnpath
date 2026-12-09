@@ -28,7 +28,17 @@ type Setup struct {
 	Mode      Mode
 	ForceFail bool
 	APIKey    string
+	APIModel  string
 	Installed func(binary string) bool
+}
+
+func SetupFromEnv(mode Mode, getenv func(string) string) Setup {
+	return Setup{
+		Mode:      mode,
+		ForceFail: getenv("LEARNPATH_FAIL_LLM") == "1",
+		APIKey:    getenv("ANTHROPIC_API_KEY"),
+		APIModel:  getenv("LEARNPATH_API_MODEL"),
+	}
 }
 
 func Providers(s Setup) []Provider {
@@ -39,7 +49,7 @@ func Providers(s Setup) []Provider {
 	case ModeCodex:
 		list = []Provider{CodexCLI{}}
 	case ModeAPI:
-		list = []Provider{AnthropicAPI{Key: s.APIKey}}
+		list = []Provider{s.api()}
 	case ModeAuto:
 		list = s.available()
 	}
@@ -62,9 +72,13 @@ func (s Setup) available() []Provider {
 		list = append(list, CodexCLI{})
 	}
 	if s.APIKey != "" {
-		list = append(list, AnthropicAPI{Key: s.APIKey})
+		list = append(list, s.api())
 	}
 	return list
+}
+
+func (s Setup) api() AnthropicAPI {
+	return AnthropicAPI{Key: s.APIKey, Model: s.APIModel}
 }
 
 func onPath(binary string) bool {
