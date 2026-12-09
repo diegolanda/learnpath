@@ -56,13 +56,15 @@
 {{range .Skills}}
 <form class="skill-row" method="post" action="/skills" hx-post="/skills" hx-disabled-elt="find button">
 <input type="hidden" name="name" value="{{.Name}}">
-<span class="strong skill-name">{{.Name}}</span>
-<span class="dots" role="img" aria-label="Level {{.Level}} of {{$.MaxLevel}}">{{range dots .Level}}<span aria-hidden="true" class="{{if .}}on{{else}}off{{end}}"></span>{{end}}</span>
+<div class="skill-head"><span class="strong skill-name">{{.Name}}</span>
+<span class="dots" role="img" aria-label="Level {{.Level}} of {{$.MaxLevel}}">{{range dots .Level}}<span aria-hidden="true" class="{{if .}}on{{else}}off{{end}}"></span>{{end}}</span></div>
+<div class="skill-controls">
 <label class="sr-only" for="level-{{.ID}}">Level for {{.Name}}</label>
 <select id="level-{{.ID}}" name="level">{{$current := .Level}}{{range $levels}}<option value="{{.Value}}"{{if eq .Value $current}} selected{{end}}>{{.Label}}</option>{{end}}</select>
 <label class="sr-only" for="years-{{.ID}}">Years with {{.Name}}</label>
 <input id="years-{{.ID}}" name="years" type="number" min="0" step="0.5" value="{{.Years}}" class="years">
-<button type="submit" class="btn">Save</button>
+<button type="submit" class="btn">Save<span class="sr-only"> {{.Name}}</span></button>
+</div>
 </form>
 {{else}}
 <p class="muted small">No skills yet. Add the skills you already have.</p>
@@ -70,11 +72,13 @@
 <form class="skill-add" method="post" action="/skills" hx-post="/skills" hx-disabled-elt="find button">
 <label for="new-skill" class="label">Add a skill you have</label>
 <input id="new-skill" name="name" list="catalog" required placeholder="for example TypeScript">
+<div class="skill-controls">
 <label class="sr-only" for="new-level">Level</label>
 <select id="new-level" name="level">{{range $levels}}<option value="{{.Value}}"{{if eq .Value $.DefaultLevel}} selected{{end}}>{{.Label}}</option>{{end}}</select>
 <label class="sr-only" for="new-years">Years</label>
 <input id="new-years" name="years" type="number" min="0" step="0.5" placeholder="years" class="years">
 <button type="submit" class="btn btn-primary">Add</button>
+</div>
 </form>
 </div>
 </section>

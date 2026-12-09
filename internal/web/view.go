@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"html/template"
+	"slices"
 	"strings"
 
 	"github.com/diegolanda/learnpath/internal/app"
@@ -255,6 +256,7 @@ func (s *Server) skillRows(p profile.Profile) []skillRow {
 	for _, sk := range p.Skills {
 		rows = append(rows, skillRow{ID: sk.ID, Name: s.name(sk.ID), Level: int(sk.Level), Years: sk.Years})
 	}
+	slices.SortFunc(rows, func(a, b skillRow) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 	return rows
 }
 
