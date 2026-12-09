@@ -72,6 +72,9 @@ type fakeAgent struct {
 	briefCalls int
 	checkCalls int
 	briefSteps []path.Step
+	briefStyle []profile.WorkingStyle
+	assessment app.Assessment
+	assessed   []app.Signals
 }
 
 func (a *fakeAgent) ResolveGoal(_ context.Context, _ profile.GoalKind, text string) (app.GoalProposal, error) {
@@ -81,15 +84,19 @@ func (a *fakeAgent) ResolveGoal(_ context.Context, _ profile.GoalKind, text stri
 	return a.goals[text], nil
 }
 
-func (a *fakeAgent) Assess(context.Context, app.Signals) (app.Assessment, error) {
-	return app.Assessment{}, nil
+func (a *fakeAgent) Assess(_ context.Context, signals app.Signals) (app.Assessment, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.assessed = append(a.assessed, signals)
+	return a.assessment, nil
 }
 
-func (a *fakeAgent) StepBrief(_ context.Context, step path.Step, _ profile.Profile, _ profile.WorkingStyle) (app.Brief, error) {
+func (a *fakeAgent) StepBrief(_ context.Context, step path.Step, _ profile.Profile, style profile.WorkingStyle) (app.Brief, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.briefCalls++
 	a.briefSteps = append(a.briefSteps, step)
+	a.briefStyle = append(a.briefStyle, style)
 	return a.brief, nil
 }
 
@@ -143,7 +150,7 @@ func proposal(targets ...profile.Target) app.GoalProposal {
 
 func newService(c catalog, agent *fakeAgent) (*app.Service, *memoryStore) {
 	store := newMemoryStore()
-	return app.NewService(c.graph, store, agent), store
+	return app.NewService(c.graph, store, agent, app.Sources{}), store
 }
 
 func stepIDs(steps []path.Step) []skills.ID {

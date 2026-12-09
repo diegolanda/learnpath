@@ -20,11 +20,12 @@ type Service struct {
 	graph   *skills.Graph
 	store   Store
 	agent   Agent
+	sources Sources
 	answers *answerCache
 }
 
-func NewService(graph *skills.Graph, store Store, agent Agent) *Service {
-	return &Service{graph: graph, store: store, agent: agent, answers: newAnswerCache(defaultCacheSize)}
+func NewService(graph *skills.Graph, store Store, agent Agent, sources Sources) *Service {
+	return &Service{graph: graph, store: store, agent: agent, sources: sources, answers: newAnswerCache(defaultCacheSize)}
 }
 
 type Plan struct {

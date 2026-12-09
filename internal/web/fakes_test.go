@@ -134,7 +134,7 @@ func newSite(t *testing.T, degraded bool) site {
 		brief: app.Brief{Learn: []string{"net/http routing"}, Practice: "Ship a bookmarks API with httptest", DoneWhen: "CRUD endpoints pass tests"},
 	}
 	s.store = &memoryStore{profiles: map[string]profile.Profile{}}
-	svc := app.NewService(graph, s.store, s.agent)
+	svc := app.NewService(graph, s.store, s.agent, app.Sources{})
 	server, err := web.New(web.Config{App: svc, Graph: graph, ProfileID: learnerID, ProfileLabel: "invented demo profile", Providers: []string{"claude"}})
 	if err != nil {
 		t.Fatalf("new server: %v", err)

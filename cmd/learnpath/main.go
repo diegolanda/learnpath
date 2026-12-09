@@ -136,7 +136,7 @@ func build(ctx context.Context, opts options, getenv func(string) string, logger
 	logger.Info("LLM providers", "mode", opts.llm, "providers", names, "forced_failure", setup.ForceFail)
 	learner := agent.New(graph, agent.Config{Providers: providers, Logger: logger})
 	return web.New(web.Config{
-		App:          app.NewService(graph, profiles, learner),
+		App:          app.NewService(graph, profiles, learner, app.Sources{}),
 		Graph:        graph,
 		ProfileID:    profileID,
 		ProfileLabel: label,
