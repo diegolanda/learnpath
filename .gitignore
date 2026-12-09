@@ -1,6 +1,6 @@
 .env
 .env.*
-/data/
+data/
 /learnpath
 *.pdf
 !**/testdata/**

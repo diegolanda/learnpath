@@ -1,0 +1,163 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/diegolanda/learnpath/internal/skills"
+)
+
+func noEnv(string) string { return "" }
+
+func typescriptYears(t *testing.T) string {
+	t.Helper()
+	graph, err := skills.Load()
+	if err != nil {
+		t.Fatalf("load catalog: %v", err)
+	}
+	ts, ok := graph.FindByName("TypeScript")
+	if !ok {
+		t.Fatalf("TypeScript not in catalog")
+	}
+	return fmt.Sprintf(`id="years-%d" name="years" type="number" min="0" step="0.5" value="6"`, ts.ID)
+}
+
+func failEnv(key string) string {
+	if key == "LEARNPATH_FAIL_LLM" {
+		return "1"
+	}
+	return ""
+}
+
+type started struct {
+	addr string
+	done chan error
+	stop context.CancelFunc
+}
+
+func start(t *testing.T, args []string, getenv func(string) string) started {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	addrs := make(chan string, 1)
+	s := started{done: make(chan error, 2), stop: cancel}
+	go func() {
+		s.done <- run(ctx, args, getenv, io.Discard, func(addr string) { addrs <- addr })
+	}()
+	select {
+	case s.addr = <-addrs:
+	case err := <-s.done:
+		cancel()
+		t.Fatalf("run ended before it was ready: %v", err)
+	case <-time.After(5 * time.Second):
+		cancel()
+		t.Fatalf("server did not start")
+	}
+	t.Cleanup(func() {
+		cancel()
+		<-s.done
+	})
+	return s
+}
+
+func fetch(t *testing.T, url string) string {
+	t.Helper()
+	res, err := http.Get(url)
+	if err != nil {
+		t.Fatalf("get %s: %v", url, err)
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatalf("read %s: %v", url, err)
+	}
+	return string(body)
+}
+
+func TestLearnerStartsTheDemo(t *testing.T) {
+	t.Run("given the app started with --demo and a forced LLM failure", func(t *testing.T) {
+		args := func(t *testing.T) []string {
+			return []string{"--demo", "--addr", "127.0.0.1:0", "--llm", "auto", "--data", filepath.Join(t.TempDir(), "profiles.json")}
+		}
+
+		t.Run("when the learner opens the page", func(t *testing.T) {
+			t.Run("then the invented TypeScript profile appears and the badge names the first provider", func(t *testing.T) {
+				// arrange
+				s := start(t, args(t), failEnv)
+
+				// act
+				page := fetch(t, "http://"+s.addr+"/")
+
+				// assert
+				typescript := typescriptYears(t)
+				for _, want := range []string{"invented demo profile", typescript, "LLM: claude · not used yet"} {
+					if !strings.Contains(page, want) {
+						t.Fatalf("page does not contain %q", want)
+					}
+				}
+			})
+		})
+
+		t.Run("when the idle process is asked to stop", func(t *testing.T) {
+			t.Run("then the server shuts down cleanly", func(t *testing.T) {
+				// arrange
+				s := start(t, args(t), noEnv)
+
+				// act
+				s.stop()
+
+				// assert
+				select {
+				case err := <-s.done:
+					s.done <- err
+					if err != nil {
+						t.Fatalf("run = %v; want a clean shutdown", err)
+					}
+				case <-time.After(shutdownGrace + time.Second):
+					t.Fatalf("server did not stop")
+				}
+			})
+		})
+	})
+
+	t.Run("given an unknown --llm value", func(t *testing.T) {
+		t.Run("when the app starts", func(t *testing.T) {
+			t.Run("then it refuses to start", func(t *testing.T) {
+				// arrange
+				args := []string{"--llm", "gpt", "--data", filepath.Join(t.TempDir(), "profiles.json")}
+
+				// act
+				err := run(context.Background(), args, noEnv, io.Discard, nil)
+
+				// assert
+				if !errors.Is(err, errUsage) || !strings.Contains(err.Error(), "want off, auto, claude, codex or api") {
+					t.Fatalf("err = %v; want the llm mode usage error", err)
+				}
+			})
+		})
+	})
+
+	t.Run("given the --help flag", func(t *testing.T) {
+		t.Run("when the app starts", func(t *testing.T) {
+			t.Run("then it prints the flags and stops without an error exit", func(t *testing.T) {
+				// arrange
+				var out strings.Builder
+
+				// act
+				err := run(context.Background(), []string{"--help"}, noEnv, &out, nil)
+
+				// assert
+				if !errors.Is(err, flag.ErrHelp) || !strings.Contains(out.String(), "-demo") {
+					t.Fatalf("err = %v, output %q; want flag.ErrHelp and the flag list", err, out.String())
+				}
+			})
+		})
+	})
+}
