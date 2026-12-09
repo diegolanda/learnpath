@@ -1,53 +1,18 @@
 # Work log
 
-Record the decisions that shaped your solution, and why you made them. Pick real choices you had to weigh, not every small step. Judges and reviewers read this alongside your code, demo and agent files.
-
-Keep it short: a few lines per field is enough. Don't put your name or other personal details in this file.
-
-## Linking decisions to your git history
-
-Every decision must be traceable in your commits. Follow these three rules:
-
-1. **Give each decision an ID**: `D1`, `D2`, `D3`, and so on, in the order you make them.
-2. **Log it when you make it.** Add the entry to this file in the same commit as the first code that carries the decision out, or in an earlier commit. Don't write the log at the end.
-3. **Tag every commit that carries the decision out** with a trailer on the last line of the commit message:
-   ```
-    Add retry wrapper for outbound HTTP calls
-   
-    Decision: D4
-   ```
-
-    A commit that carries out more than one decision gets one trailer line per decision.
-
-Don't squash, rebase or force-push your history, because that removes the link between this log and your code.
-
-Check your links before you submit:
-
-```
-git log --grep="Decision: D4" --oneline
-git log --oneline -- .worklog/README.md
-```
-
-The first command should list the commits for that decision. The second should show this file growing over the five days, not appearing in one commit at the end.
-
 ## About your build
-
 
 |                                 |     |
 | ------------------------------- | --- |
 | Stack you built in              | Go 1.27 (home stack TypeScript, medium tier) |
-| Interface (API, CLI, UI, other) |     |
-| Coding agent(s) and model(s)    |     |
-| LLM used in the agent feature   |     |
-| Extensions built, if any        | GitHub Actions CI on every push (D17) |
-
+| Interface (API, CLI, UI, other) | Web UI (setup wizard and dashboard) and JSON API |
+| Coding agent(s) and model(s)    | Claude Code with Claude Opus 5.5 |
+| LLM used in the agent feature   | The learner's signed-in `claude` CLI, then the `codex` CLI, then the Anthropic API when `ANTHROPIC_API_KEY` is set, then deterministic rules |
+| Extensions built, if any        | Setup wizard (D18), GitHub Actions CI (D17), resume import (D16), JSON API (D12) |
 
 ## Decisions
 
-
-
 ### D1. Deterministic quality gates (git hooks + Claude Code hooks + custom lint)
-
 - **When:** day 1
 - **Area:** tooling, quality gates
 - **Context:** A coding agent writes most of the code in five days. Rules in CLAUDE.md alone can be ignored or forgotten.
@@ -57,9 +22,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): -
 - **Commits:** `513bf8d`
 - **Looking back:** —
-
 ### D2. No comments in Go code, enforced by lint
-
 - **When:** day 1
 - **Area:** code style
 - **Context:** Agent-written comments often repeat the code or go out of date. Judges read the code.
@@ -69,9 +32,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): -
 - **Commits:** `513bf8d`
 - **Looking back:** —
-
 ### D3. Layered architecture enforced by arch.json
-
 - **When:** day 1
 - **Area:** architecture
 - **Context:** The app has pure domain logic plus adapters for LLM CLIs, files, GitHub and uploads. An agent can easily add an import across layers.
@@ -81,9 +42,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): -
 - **Commits:** `513bf8d`
 - **Looking back:** —
-
 ### D4. Parent links in skills.json are prerequisites
-
 - **When:** day 1
 - **Area:** data model, domain
 - **Context:** `skills.json` is a tree of 100 skills with `parent_id`, at most two levels below a root. The path needs an order, and the gap needs to know what a target depends on.
@@ -93,9 +52,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I listed the three options and proposed parent = prerequisite, with validation for unique ids, known parents and no cycles. TODO(me): -
 - **Commits:** `a79dd92`
 - **Looking back:** —
-
 ### D5. Persist profiles as a JSON file
-
 - **When:** day 1
 - **Area:** persistence
 - **Context:** The app keeps only accepted profiles, for one local user, in a demo. Raw imports are never stored.
@@ -105,9 +62,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I listed the three options and proposed the JSON file with an atomic rename. TODO(me): Proceed with suggestion
 - **Commits:** `310457e`
 - **Looking back:** —
-
 ### D6. Conflicting evidence is flagged for the learner to resolve
-
 - **When:** day 1
 - **Area:** data model, UX
 - **Context:** LinkedIn, resume, GitHub and the agent can disagree on one skill, for example level 1 against level 4, or 1 year against 6 years.
@@ -117,9 +72,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I proposed the strongest level and the most years. TODO(me): Learner will confirm on conflicting information.
 - **Commits:** `660600e`
 - **Looking back:** —
-
 ### D7. Learning path order and hours estimate
-
 - **When:** day 1
 - **Area:** domain, path
 - **Context:** The gap gives a set of skills with a current and a required level. The learner needs one order to follow and a time estimate that can change when the goal changes.
@@ -129,9 +82,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I proposed a shortest-first topological sort and the per-depth hours. I overruled the shortest-first tie-break it proposed: it pushed the goal's core skill (Golang, 60 h) to the end of the path. I chose goal-priority order so the agent's ranking of targets shows in the path, and accepted linear hours per level as a simplification.
 - **Commits:** `fd227ec`
 - **Looking back:** —
-
 ### D8. Record the level reached on done steps, keep the profile unchanged
-
 - **When:** day 1
 - **Area:** data model, progress
 - **Context:** A done step can carry over to a new goal that needs a higher level of the same skill. With done as a plain list of skill ids, the diff calls that step carried and the hours left come out too low.
@@ -141,9 +92,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I found that carried done steps hid extra hours and asked which way to go. The agent flagged that done steps could carry over to a goal needing a higher level and under-count hours. I chose to store the level reached instead of raising the profile, so progress keeps its history and partial credit shows in the path-change diff.
 - **Commits:** `fa69be3`
 - **Looking back:** —
-
 ### D9. Use the learner's signed-in CLI as the LLM provider
-
 - **When:** day 1
 - **Area:** agent, LLM provider, secrets
 - **Context:** The agent feature needs an LLM. The project rule says that the app never keeps a secret, and the demo runs on the learner's own machine.
@@ -153,9 +102,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I ran `claude --help` and `codex exec --help`, chose the flags for headless JSON output with no tools, and checked one real call (about 8 s, all ids valid). I chose the signed-in CLI over Ollama and stored API keys: it reuses my existing subscription, keeps 'never keep a secret' true by design, and judges with Claude Code can run it as is.
 - **Commits:** `a7301d4`
 - **Looking back:** —
-
 ### D10. Provider chain that ends in a deterministic fallback
-
 - **When:** day 1
 - **Area:** agent, failure handling
 - **Context:** Any LLM call can time out, fail to start, exit non-zero or return nothing. The demo must work offline and when `LEARNPATH_FAIL_LLM=1` forces failure.
@@ -165,9 +112,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I proposed one chain shared by the four agent tasks. Each task has its own deterministic fallback, which runs when every provider fails. I asked for the fallback to be visible, not silent. The source badge and degraded banner are the demo's failure-handling moment.
 - **Commits:** `49e4bbb`, `a7301d4`, `7d4812a`
 - **Looking back:** —
-
 ### D11. The LLM proposes, Go validates
-
 - **When:** day 1
 - **Area:** agent, validation
 - **Context:** LLM output can be invalid JSON, use skill ids that are not in the catalog, or give levels outside 0–5.
@@ -177,9 +122,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I proposed drop-with-warning per item and one repair retry per provider. TODO(me)
 - **Commits:** `a7301d4`
 - **Looking back:** —
-
 ### D12. Server-rendered html/template + htmx instead of a SPA
-
 - **When:** day 1
 - **Area:** web, UI approach
 - **Context:** One page with three sections needs partial updates: gap chips, path steps, step brief, goal-change diff, degraded banner and source badge. `web` talks only to `app`.
@@ -189,9 +132,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I proposed the three options and recommended htmx + templates with a parallel `/api`. TODO(me)
 - **Commits:** `3e0b05c`, `0233eca`
 - **Looking back:** —
-
 ### D13. GitHub read-only through the gh CLI, public REST as fallback
-
 - **When:** day 1
 - **Area:** ingest, GitHub, secrets
 - **Context:** GitHub evidence needs repo languages, manifests, test files and commit messages. The app must never keep a token, and GitHub limits unauthenticated calls to 60 an hour.
@@ -201,9 +142,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I listed the three options, checked that `gh api` takes `--method GET`, and proposed the call budget and the mapping tables. TODO(me)
 - **Commits:** `18647db`, `91cd2a2`, `377625a`
 - **Looking back:** —
-
 ### D14. Store the working style on the profile, hold import proposals in memory
-
 - **When:** day 1
 - **Area:** data model, profile, ingest
 - **Context:** `app.StepBrief` sends an empty `WorkingStyle` because the profile does not store one. Imports give a proposal that the learner must confirm, and raw imports must never be stored.
@@ -213,9 +152,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I found the empty style in `StepBrief` (listed as a known limitation) and proposed moving the type to the domain. TODO(me)
 - **Commits:** `2941ea3`, `91cd2a2`, `377625a`
 - **Looking back:** —
-
 ### D15. LinkedIn through the member's data export, not the API
-
 - **When:** day 1
 - **Area:** ingest, LinkedIn, privacy
 - **Context:** LinkedIn holds the learner's listed skills and job history. Its open API gives only name, headline, photo and email unless LinkedIn approves the app as a partner.
@@ -225,9 +162,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I chose the size limits, the level rule and the name matching, and I kept the agent out of this import so that it stays fast and deterministic. TODO(me)
 - **Commits:** `77769a1`, `91cd2a2`, `377625a`
 - **Looking back:** —
-
 ### D16. Resume as pasted text or Markdown, no PDF parsing
-
 - **When:** day 1
 - **Area:** ingest, resume, dependencies
 - **Context:** A resume names skills, years and context in prose. Most resumes are PDF files, and the stdlib cannot read PDF text.
@@ -237,9 +172,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I moved the name matcher into `skills` so that the resume and the goal fallback cannot drift apart, and I dropped the rules-only style for a resume, because a resume without the agent says nothing about how the learner works. TODO(me)
 - **Commits:** `c1ba75a`, `0e108c0`, `adbbdf1`
 - **Looking back:** —
-
 ### D17. Run the same gates in GitHub Actions on every push
-
 - **When:** day 1
 - **Area:** CI, gates
 - **Context:** The git hooks and Claude Code hooks run only on a machine where they are turned on. A fresh clone has no git hooks until the learner points git at `.githooks`, so a push can skip every gate.
@@ -249,9 +182,7 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** I listed the options and chose to write the commands out, because the pre-commit script reads the staged files, and CI has no staged files. TODO(me)
 - **Commits:** `2b48d3d`
 - **Looking back:** —
-
 ### D18. Guided setup wizard before the dashboard
-
 - **When:** day 1
 - **Area:** web, UI flow
 - **Context:** One long page shows the AI status, three imports, the proposal, the skill table, the goal, the gap and the path at once. A new learner does not know where to start, and the demo video has to scroll.
@@ -264,18 +195,4 @@ The first command should list the commits for that decision. The second should s
 
 ## Anything else
 
-Known limitations:
-
-- **Store, single process:** `JSONStore` locks with an in-process mutex. Two app processes on the same file can overwrite each other's changes (D5).
-- **Store, no directory fsync:** After the rename, the directory is not fsynced. A power cut right after a save can lose that save (D5).
-- **GitHub import, pending proposal in memory:** The proposal waits in server memory until the learner saves or discards it. A restart loses it, and the learner must import again (D14).
-- **GitHub import, rough signals:** Levels come from how many repos use a skill (2 below 3 repos, 3 from 3 repos), years from repo creation to last push, and the commit rate from the last 12 weeks of at most 30 commits per repo. Only root `package.json` and `requirements.txt` are read (D13).
-- **LinkedIn import, names only:** Position text matches catalog names, not aliases, so "React" or "Postgres" in a description do not count (D15).
-- **LinkedIn import, size limit not tested end to end:** No test ZIP has a header that understates its size. The read stops at 4 MiB, but such a file is reported as "not an export", not as "too large" (D15).
-- **GitHub import, one learner per server:** The pending import is shared by everyone who opens the page, like the pending goal change (D12, D14).
-- **Web, this computer only:** The server refuses requests whose host is not `localhost` or a loopback address, and refuses POSTs from other sites. Other devices cannot open it, even with `--addr 0.0.0.0:8080` (D12).
-- **Web, no failure switch in the page:** The mockup's "Simulate LLM failure" button is not built. `LEARNPATH_FAIL_LLM=1` or `--llm=off` forces the fallback (D12).
-- **Resume import, words at the start of a sentence:** A capitalized English word that is also a skill name matches, so "Spring 2019" proposes Spring Boot. The learner unticks such rows (D16).
-- **Resume import, size limit in two places:** The reader refuses text over 200 KiB, and the page's error message states the same number by hand (D16).
-- **Multiple goals deferred:** The domain keeps one active goal. The path-change preview compares two goals (D8, D18).
-- **Store, failed write not tested:** No test forces an I/O failure in the write path while a good file exists. The code removes the temp file and keeps the old file, but only a review confirms it (D5).
+The known limitations are in the README, under [Known limitations](../README.md#known-limitations).

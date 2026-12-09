@@ -209,4 +209,18 @@ Goal text, imported evidence and resume text can contain instructions. The app l
 
 ## Known limitations
 
-The known limitations are listed in the work log, at [`.worklog/README.md`](.worklog/README.md#anything-else) under "Anything else". The decisions behind them are D1 to D16 in the same file.
+The ids in parentheses point to the decisions in the [work log](.worklog/README.md).
+
+- **Store, single process:** `JSONStore` locks with an in-process mutex. Two app processes on the same file can overwrite each other's changes (D5).
+- **Store, no directory fsync:** After the rename, the directory is not fsynced. A power cut right after a save can lose that save (D5).
+- **GitHub import, pending proposal in memory:** The proposal waits in server memory until the learner saves or discards it. A restart loses it, and the learner must import again (D14).
+- **GitHub import, rough signals:** Levels come from how many repos use a skill (2 below 3 repos, 3 from 3 repos), years from repo creation to last push, and the commit rate from the last 12 weeks of at most 30 commits per repo. Only root `package.json` and `requirements.txt` are read (D13).
+- **LinkedIn import, names only:** Position text matches catalog names, not aliases, so "React" or "Postgres" in a description do not count (D15).
+- **LinkedIn import, size limit not tested end to end:** No test ZIP has a header that understates its size. The read stops at 4 MiB, but such a file is reported as "not an export", not as "too large" (D15).
+- **GitHub import, one learner per server:** The pending import is shared by everyone who opens the page, like the pending goal change (D12, D14).
+- **Web, this computer only:** The server refuses requests whose host is not `localhost` or a loopback address, and refuses POSTs from other sites. Other devices cannot open it, even with `--addr 0.0.0.0:8080` (D12).
+- **Web, no failure switch in the page:** The mockup's "Simulate LLM failure" button is not built. `LEARNPATH_FAIL_LLM=1` or `--llm=off` forces the fallback (D12).
+- **Resume import, words at the start of a sentence:** A capitalized English word that is also a skill name matches, so "Spring 2019" proposes Spring Boot. The learner unticks such rows (D16).
+- **Resume import, size limit in two places:** The reader refuses text over 200 KiB, and the page's error message states the same number by hand (D16).
+- **Multiple goals deferred:** The domain keeps one active goal. The path-change preview compares two goals (D8, D18).
+- **Store, failed write not tested:** No test forces an I/O failure in the write path while a good file exists. The code removes the temp file and keeps the old file, but only a review confirms it (D5).
