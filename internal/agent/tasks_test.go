@@ -44,7 +44,7 @@ func TestLearnerIsAssessedFromImportedEvidence(t *testing.T) {
 				if !slices.Equal(got.Items, want) {
 					t.Fatalf("items = %+v; want %+v", got.Items, want)
 				}
-				if got.Style.LearnsBy != app.LearnByBuilding || !got.Style.TestsFirst || !hasWarning(got.Outcome, "dropped unknown skill id 4242") {
+				if got.Style.LearnsBy != profile.LearnByBuilding || !got.Style.TestsFirst || !hasWarning(got.Outcome, "dropped unknown skill id 4242") {
 					t.Fatalf("assessment = %+v; want build style, tests first and a warning for id 4242", got)
 				}
 				if !strings.Contains(claude.prompts[0], "4 repos with go.mod") {
@@ -85,7 +85,7 @@ func TestLearnerIsAssessedFromImportedEvidence(t *testing.T) {
 				if err != nil {
 					t.Fatalf("Assess: %v", err)
 				}
-				if claude.calls() != 2 || got.Style.LearnsBy != app.LearnByReading {
+				if claude.calls() != 2 || got.Style.LearnsBy != profile.LearnByReading {
 					t.Fatalf("calls = %d, style = %+v; want a repaired read style", claude.calls(), got.Style)
 				}
 			})
@@ -103,7 +103,7 @@ func TestLearnerIsAssessedFromImportedEvidence(t *testing.T) {
 				if err != nil {
 					t.Fatalf("Assess: %v", err)
 				}
-				wantStyle := app.WorkingStyle{LearnsBy: app.LearnByBuilding, TestsFirst: true, SmallSteps: true, Summary: "Learns by building, writes tests, ships in small steps."}
+				wantStyle := profile.WorkingStyle{LearnsBy: profile.LearnByBuilding, TestsFirst: true, SmallSteps: true, Summary: "Learns by building, writes tests, ships in small steps."}
 				if got.Style != wantStyle || len(got.Items) != 0 || !got.Degraded {
 					t.Fatalf("assessment = %+v; want style %+v, no items, degraded", got, wantStyle)
 				}
@@ -131,7 +131,7 @@ func TestLearnerReadsABriefForTheNextStep(t *testing.T) {
 	t.Run("given a learner who builds test first and the Golang step", func(t *testing.T) {
 		graph := loadCatalog(t)
 		step := goStep(t, graph)
-		style := app.WorkingStyle{LearnsBy: app.LearnByBuilding, TestsFirst: true, Summary: "Builds small tools test first."}
+		style := profile.WorkingStyle{LearnsBy: profile.LearnByBuilding, TestsFirst: true, Summary: "Builds small tools test first."}
 		learner := profile.New("learner-1")
 
 		t.Run("when the LLM writes the brief", func(t *testing.T) {

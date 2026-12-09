@@ -396,6 +396,11 @@ func TestLearnerReopensASavedProfile(t *testing.T) {
 			t.Fatalf("WithGoal: %v", err)
 		}
 		p = mustMarkDone(t, p.WithOverrides(profile.Overrides{}.Add(docker)), docker, profile.LevelGuided)
+		style := profile.WorkingStyle{LearnsBy: profile.LearnByBuilding, TestsFirst: true, Summary: "Learns by building, writes tests."}
+		p, err = p.WithStyle(style)
+		if err != nil {
+			t.Fatalf("WithStyle: %v", err)
+		}
 
 		t.Run("when it is encoded to JSON and decoded again", func(t *testing.T) {
 			t.Run("then it is valid and has the same content", func(t *testing.T) {
@@ -416,7 +421,7 @@ func TestLearnerReopensASavedProfile(t *testing.T) {
 				if err := reopened.Validate(); err != nil {
 					t.Fatalf("Validate: %v", err)
 				}
-				if reopened.LevelOf(docker) != 2 || reopened.Goal.Targets[0].SkillID != golang || !reopened.Overrides.IsAdded(docker) || reopened.ReachedLevel(docker) != profile.LevelGuided {
+				if reopened.LevelOf(docker) != 2 || reopened.Goal.Targets[0].SkillID != golang || !reopened.Overrides.IsAdded(docker) || reopened.ReachedLevel(docker) != profile.LevelGuided || reopened.Style != style {
 					t.Fatalf("reopened = %+v; want the saved content", reopened)
 				}
 			})
@@ -432,6 +437,7 @@ func TestLearnerReopensASavedProfile(t *testing.T) {
 			{name: "the same skill twice", file: `{"skills":[{"id":52,"level":1},{"id":52,"level":2}]}`, want: profile.ErrDuplicateSkill},
 			{name: "a level above 5", file: `{"skills":[{"id":52,"level":7}]}`, want: profile.ErrLevelOutOfRange},
 			{name: "an unknown goal kind", file: `{"goal":{"kind":"hobby","text":"Go"}}`, want: profile.ErrUnknownGoalKind},
+			{name: "a style with an unknown learning mode", file: `{"style":{"learns_by":"dream","summary":"x"}}`, want: profile.ErrInvalidStyle},
 		}
 		for _, tc := range cases {
 			t.Run("when it holds "+tc.name, func(t *testing.T) {
@@ -466,6 +472,45 @@ func TestLearnerReopensASavedProfile(t *testing.T) {
 				// assert
 				if err != nil {
 					t.Fatalf("Validate: %v", err)
+				}
+			})
+		})
+	})
+}
+
+func TestLearnerConfirmsTheirWorkingStyle(t *testing.T) {
+	t.Run("given a profile with no working style", func(t *testing.T) {
+		empty := profile.New("learner-1")
+
+		t.Run("when the learner accepts a proposed style", func(t *testing.T) {
+			t.Run("then the profile keeps it and the original stays empty", func(t *testing.T) {
+				// arrange
+				style := profile.WorkingStyle{LearnsBy: profile.LearnByExample, SmallSteps: true, Summary: "Learns by changing existing code."}
+
+				// act
+				p, err := empty.WithStyle(style)
+
+				// assert
+				if err != nil {
+					t.Fatalf("WithStyle: %v", err)
+				}
+				if p.Style != style || !empty.Style.IsZero() {
+					t.Fatalf("style = %+v, original = %+v; want the accepted style on the copy only", p.Style, empty.Style)
+				}
+			})
+		})
+
+		t.Run("when the style has no summary", func(t *testing.T) {
+			t.Run("then it is refused", func(t *testing.T) {
+				// arrange
+				style := profile.WorkingStyle{LearnsBy: profile.LearnByReading, Summary: "  "}
+
+				// act
+				_, err := empty.WithStyle(style)
+
+				// assert
+				if !errors.Is(err, profile.ErrInvalidStyle) {
+					t.Fatalf("WithStyle error = %v; want ErrInvalidStyle", err)
 				}
 			})
 		})

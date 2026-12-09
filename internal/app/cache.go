@@ -90,7 +90,7 @@ func goalKey(kind profile.GoalKind, text string) string {
 	return digest("goal", string(kind), text)
 }
 
-func briefKey(step path.Step, learner profile.Profile, style WorkingStyle) string {
+func briefKey(step path.Step, learner profile.Profile, style profile.WorkingStyle) string {
 	return digest("brief", fmt.Sprintf("%+v", step), fmt.Sprintf("%v", learner.Skills), learner.Goal.Text, fmt.Sprintf("%+v", style))
 }
 

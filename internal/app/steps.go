@@ -48,7 +48,7 @@ func (s *Service) StepBrief(ctx context.Context, id string, skillID skills.ID) (
 	if err != nil {
 		return Brief{}, fmt.Errorf("step brief: %w", err)
 	}
-	style := WorkingStyle{}
+	style := p.Style
 	brief, err := cached(s.answers, briefKey(step, p, style), func() (Brief, error) {
 		return s.agent.StepBrief(ctx, step, p, style)
 	})

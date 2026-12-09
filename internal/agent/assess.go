@@ -25,8 +25,8 @@ var errNoUsableSkill = errors.New("every proposed skill was dropped")
 var errInvalidStyle = errors.New("style.learns_by must be build, read or example, and style.summary must not be empty")
 
 type assessAnswer struct {
-	Skills []skillAnswer    `json:"skills"`
-	Style  app.WorkingStyle `json:"style"`
+	Skills []skillAnswer        `json:"skills"`
+	Style  profile.WorkingStyle `json:"style"`
 }
 
 type skillAnswer struct {
@@ -127,24 +127,24 @@ func (a *Agent) toItems(answer assessAnswer) []evidence.Item {
 	return items
 }
 
-func styleFromSignals(s app.Signals) app.WorkingStyle {
-	style := app.WorkingStyle{
-		LearnsBy:   app.LearnByReading,
+func styleFromSignals(s app.Signals) profile.WorkingStyle {
+	style := profile.WorkingStyle{
+		LearnsBy:   profile.LearnByReading,
 		TestsFirst: s.TestFileRatio >= testsFirstRatio,
 		SmallSteps: s.CommitsPerWeek >= smallStepsCommitRate,
 	}
 	if s.Repos > 0 {
-		style.LearnsBy = app.LearnByBuilding
+		style.LearnsBy = profile.LearnByBuilding
 	}
 	style.Summary = describeStyle(style)
 	return style
 }
 
-func describeStyle(s app.WorkingStyle) string {
-	parts := []string{map[app.LearningMode]string{
-		app.LearnByBuilding: "Learns by building",
-		app.LearnByReading:  "Learns from docs and courses",
-		app.LearnByExample:  "Learns by changing existing code",
+func describeStyle(s profile.WorkingStyle) string {
+	parts := []string{map[profile.LearningMode]string{
+		profile.LearnByBuilding: "Learns by building",
+		profile.LearnByReading:  "Learns from docs and courses",
+		profile.LearnByExample:  "Learns by changing existing code",
 	}[s.LearnsBy]}
 	if s.TestsFirst {
 		parts = append(parts, "writes tests")

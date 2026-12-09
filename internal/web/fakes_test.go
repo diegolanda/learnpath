@@ -94,7 +94,7 @@ func (a *fakeAgent) Assess(context.Context, app.Signals) (app.Assessment, error)
 	return app.Assessment{Outcome: a.outcome}, nil
 }
 
-func (a *fakeAgent) StepBrief(context.Context, path.Step, profile.Profile, app.WorkingStyle) (app.Brief, error) {
+func (a *fakeAgent) StepBrief(context.Context, path.Step, profile.Profile, profile.WorkingStyle) (app.Brief, error) {
 	b := a.brief
 	b.Outcome = a.outcome
 	return b, nil

@@ -11,7 +11,7 @@ import (
 type Agent interface {
 	ResolveGoal(ctx context.Context, kind profile.GoalKind, text string) (GoalProposal, error)
 	Assess(ctx context.Context, signals Signals) (Assessment, error)
-	StepBrief(ctx context.Context, step path.Step, learner profile.Profile, style WorkingStyle) (Brief, error)
+	StepBrief(ctx context.Context, step path.Step, learner profile.Profile, style profile.WorkingStyle) (Brief, error)
 	CheckDone(ctx context.Context, step path.Step, evidenceText string) (DoneCheck, error)
 }
 
@@ -37,30 +37,12 @@ type Signals struct {
 	TestFileRatio  float64         `json:"test_file_ratio"`
 	CommitsPerWeek float64         `json:"commits_per_week"`
 	Notes          []string        `json:"notes"`
-}
-
-type LearningMode string
-
-const (
-	LearnByBuilding LearningMode = "build"
-	LearnByReading  LearningMode = "read"
-	LearnByExample  LearningMode = "example"
-)
-
-func (m LearningMode) Valid() bool {
-	return m == LearnByBuilding || m == LearnByReading || m == LearnByExample
-}
-
-type WorkingStyle struct {
-	LearnsBy   LearningMode `json:"learns_by"`
-	TestsFirst bool         `json:"tests_first"`
-	SmallSteps bool         `json:"small_steps"`
-	Summary    string       `json:"summary"`
+	Warnings       []string        `json:"warnings"`
 }
 
 type Assessment struct {
-	Items []evidence.Item `json:"items"`
-	Style WorkingStyle    `json:"style"`
+	Items []evidence.Item      `json:"items"`
+	Style profile.WorkingStyle `json:"style"`
 	Outcome
 }
 

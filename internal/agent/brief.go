@@ -24,7 +24,7 @@ type briefAnswer struct {
 	DoneWhen string   `json:"done_when"`
 }
 
-func (a *Agent) StepBrief(ctx context.Context, step path.Step, learner profile.Profile, style app.WorkingStyle) (app.Brief, error) {
+func (a *Agent) StepBrief(ctx context.Context, step path.Step, learner profile.Profile, style profile.WorkingStyle) (app.Brief, error) {
 	res, err := ask(ctx, a, task[briefAnswer]{
 		name:   "step brief",
 		prompt: a.briefPrompt(step, learner, style),
@@ -39,7 +39,7 @@ func (a *Agent) StepBrief(ctx context.Context, step path.Step, learner profile.P
 	return app.Brief{Learn: res.value.Learn, Practice: res.value.Practice, DoneWhen: res.value.DoneWhen, Outcome: res.outcome}, nil
 }
 
-func (a *Agent) briefPrompt(step path.Step, learner profile.Profile, style app.WorkingStyle) string {
+func (a *Agent) briefPrompt(step path.Step, learner profile.Profile, style profile.WorkingStyle) string {
 	var known strings.Builder
 	for _, s := range learner.Skills {
 		fmt.Fprintf(&known, "- %s: %s\n", skillName(a.graph, s.ID), s.Level.Describe())
@@ -89,7 +89,7 @@ func (a *Agent) names(step path.Step) string {
 	return strings.Join(names, ", ")
 }
 
-func styleText(style app.WorkingStyle) string {
+func styleText(style profile.WorkingStyle) string {
 	if !style.LearnsBy.Valid() {
 		return "unknown"
 	}
@@ -99,7 +99,7 @@ func styleText(style app.WorkingStyle) string {
 	return describeStyle(style)
 }
 
-func (a *Agent) briefFallback(step path.Step, style app.WorkingStyle, outcome app.Outcome) app.Brief {
+func (a *Agent) briefFallback(step path.Step, style profile.WorkingStyle, outcome app.Outcome) app.Brief {
 	name := skillName(a.graph, step.SkillID)
 	learn := []string{fmt.Sprintf("Move %s from level %s to level %s.", name, step.Current.Describe(), step.Required.Describe())}
 	if len(step.Prerequisites) > 0 {
@@ -113,10 +113,10 @@ func (a *Agent) briefFallback(step path.Step, style app.WorkingStyle, outcome ap
 	}
 }
 
-func practiceFor(name string, style app.WorkingStyle) string {
-	task := map[app.LearningMode]string{
-		app.LearnByReading: "Read the official %s guide, then write one working example and a one-page summary.",
-		app.LearnByExample: "Run an open-source %s example, then change one feature in it.",
+func practiceFor(name string, style profile.WorkingStyle) string {
+	task := map[profile.LearningMode]string{
+		profile.LearnByReading: "Read the official %s guide, then write one working example and a one-page summary.",
+		profile.LearnByExample: "Run an open-source %s example, then change one feature in it.",
 	}[style.LearnsBy]
 	if task == "" {
 		task = "Build a small %s project that you can finish in one sitting."

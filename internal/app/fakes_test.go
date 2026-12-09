@@ -85,7 +85,7 @@ func (a *fakeAgent) Assess(context.Context, app.Signals) (app.Assessment, error)
 	return app.Assessment{}, nil
 }
 
-func (a *fakeAgent) StepBrief(_ context.Context, step path.Step, _ profile.Profile, _ app.WorkingStyle) (app.Brief, error) {
+func (a *fakeAgent) StepBrief(_ context.Context, step path.Step, _ profile.Profile, _ profile.WorkingStyle) (app.Brief, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.briefCalls++

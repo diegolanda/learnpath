@@ -33,6 +33,7 @@ type Profile struct {
 	Goal      Goal                `json:"goal"`
 	Overrides Overrides           `json:"overrides"`
 	Done      map[skills.ID]Level `json:"done"`
+	Style     WorkingStyle        `json:"style,omitzero"`
 }
 
 func New(id string) Profile {
@@ -74,6 +75,11 @@ func (p Profile) Validate() error {
 	for id, reached := range p.Done {
 		if reached < LevelAware || reached > LevelExpert {
 			return fmt.Errorf("done %d level %d not in %d..%d: %w", id, reached, LevelAware, LevelExpert, ErrLevelOutOfRange)
+		}
+	}
+	if !p.Style.IsZero() {
+		if err := p.Style.Validate(); err != nil {
+			return fmt.Errorf("style: %w", err)
 		}
 	}
 	if p.Goal.IsZero() {
@@ -141,5 +147,6 @@ func (p Profile) clone() Profile {
 		Goal:      p.Goal.clone(),
 		Overrides: p.Overrides.clone(),
 		Done:      maps.Clone(p.Done),
+		Style:     p.Style,
 	}
 }
