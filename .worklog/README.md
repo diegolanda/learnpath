@@ -199,7 +199,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `internal/ingest/github` reads through a small `Client` interface with one method, a GET of an API path. `GHClient` runs `gh api <path>` from a new empty temp directory. `RESTClient` calls `https://api.github.com` with no token. `GHClient` always passes `--method GET`. Without `gh` or its login (checked once at startup), the importer uses `RESTClient`. The importer reads only public repos, through `gh` too, unless the learner starts the server with `--github-private`. It reads the 10 most recently pushed non-fork repos, and private repos only from the signed-in user's own list. For each repo it reads the languages, the file tree (manifests, `Dockerfile`, `.github/workflows`, `*.tf`, test files), the learner's own last 30 commit messages, and the contents of `package.json` and `requirements.txt` when they exist. Skills come from fixed tables (language → skill, manifest → skill, npm package → skill such as `react` → React.js). With `--demo`, a canned GitHub answer for the demo learner replaces the network. `internal/ingest/github` may import `internal/profile`, so that evidence levels use the named scale.
 - **Why:** The `gh` login gives 5000 calls an hour, and the app never sees the token. Without `gh`, the import still works for public repos. Trade-off: one import costs 3 to 5 calls per repo (up to 51 in total), so the public API allows about one import an hour. Private repos are left out by default, because they can hold client code that would then show in the UI or the demo. A learner whose work is only in private repos must opt in with `--github-private`, and private repos show only through `gh`. The demo answer is fixed, so the demo does not show live GitHub calls. The mapping tables see only the skills that they list.
 - **Agent's role:** I listed the three options, checked that `gh api` takes `--method GET`, and proposed the call budget and the mapping tables. TODO(me)
-- **Commits:** pending
+- **Commits:** `18647db`, `91cd2a2`, `377625a`
 - **Looking back:** —
 
 ### D14. Store the working style on the profile, hold import proposals in memory
@@ -211,7 +211,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `WorkingStyle` and `LearningMode` move from `app` to `profile`, and `Profile` gets a `Style` field. `app.ImportGitHub(username)` returns an `Import`: the merged `evidence.Proposal`, the proposed style and the agent `Outcome`. Nothing is saved. `app.AcceptImport` checks each skill id against the catalog and saves only the skills and the style that the learner accepted. The web layer holds the pending import in memory, as it does for a pending goal change. A row that would lower a level the learner already has starts unticked. A save from the page must carry the token of the open import and may only accept its rows. `POST /api/import/accept` holds no state: it saves catalog skills and a style, like `PUT /api/skills`. The store file stays at version 2, because an old file without `style` loads as an empty style.
 - **Why:** The style is part of what the learner confirmed, so it belongs with the profile, and `StepBrief` can read it with no extra port. Trade-off: one more domain type, and a pending import is lost when the server restarts.
 - **Agent's role:** I found the empty style in `StepBrief` (listed as a known limitation) and proposed moving the type to the domain. TODO(me)
-- **Commits:** pending
+- **Commits:** `2941ea3`, `91cd2a2`, `377625a`
 - **Looking back:** —
 
 ### D15. LinkedIn through the member's data export, not the API
@@ -223,7 +223,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `internal/ingest/linkedin` reads the uploaded ZIP from an `io.ReaderAt` and keeps nothing. It refuses ZIPs over 20 MiB, with more than 500 entries, or with a CSV that unpacks to more than 4 MiB. It reads `Skills.csv` (Name) and `Positions.csv` (Title, Description, Started On, Finished On). Names map with `skills.FindByName`. A listed skill, or a skill that positions only mention, is level 1. A listed skill that positions also mention gets level 2, or level 3 from 3 years. Years are the months of the positions that mention the skill, with overlaps counted once and end dates capped at today. A ZIP that holds a CSV twice, or a CSV without its required column, is refused. The import reuses the GitHub proposal, its token and its card, with a LinkedIn source chip. It does not call the agent and proposes no working style. `--demo` offers an invented export built in code.
 - **Why:** The export holds the member's real data with no partner approval, no scraping and no login to keep. Trade-off: the learner must request the export and wait for LinkedIn's email. Mentions are matched by catalog name only, so "Go" in a description does not count for Golang, and short generic names are skipped.
 - **Agent's role:** I chose the size limits, the level rule and the name matching, and I kept the agent out of this import so that it stays fast and deterministic. TODO(me)
-- **Commits:** pending
+- **Commits:** `77769a1`, `91cd2a2`, `377625a`
 - **Looking back:** —
 
 ## Anything else
