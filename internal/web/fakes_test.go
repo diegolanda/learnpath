@@ -220,3 +220,17 @@ func mustContain(t *testing.T, res response, parts ...string) {
 		}
 	}
 }
+
+func confirmAction(t *testing.T, res response) string {
+	t.Helper()
+	before, _, ok := strings.Cut(res.body, "Confirm done")
+	if !ok {
+		t.Fatalf("no Confirm done button in:\n%s", res.body)
+	}
+	_, action, ok := strings.Cut(before[strings.LastIndex(before, "<button"):], `formaction="`)
+	if !ok {
+		t.Fatalf("Confirm done has no formaction:\n%s", res.body)
+	}
+	action, _, _ = strings.Cut(action, `"`)
+	return action
+}

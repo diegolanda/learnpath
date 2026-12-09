@@ -155,14 +155,14 @@ func (s *Server) apiCheck(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = decode(w, r, &req)
 	}
-	var result app.StepCheck
+	var check app.DoneCheck
 	if err == nil {
-		result, err = s.app.CheckDone(r.Context(), s.profileID, id, req.Evidence)
+		check, err = s.app.CheckDone(r.Context(), s.profileID, id, req.Evidence)
 	}
 	if err == nil {
-		s.record(result.Check.Outcome)
+		s.record(check.Outcome)
 	}
-	s.reply(w, r, result, err)
+	s.reply(w, r, check, err)
 }
 
 func decode(w http.ResponseWriter, r *http.Request, into any) error {

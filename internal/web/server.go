@@ -42,7 +42,7 @@ type UseCases interface {
 	MarkDone(ctx context.Context, id string, skillID skills.ID) (profile.Profile, error)
 	UnmarkDone(ctx context.Context, id string, skillID skills.ID) (profile.Profile, error)
 	StepBrief(ctx context.Context, id string, skillID skills.ID) (app.Brief, error)
-	CheckDone(ctx context.Context, id string, skillID skills.ID, evidenceText string) (app.StepCheck, error)
+	CheckDone(ctx context.Context, id string, skillID skills.ID, evidenceText string) (app.DoneCheck, error)
 }
 
 type Config struct {

@@ -11,39 +11,23 @@ import (
 	"github.com/diegolanda/learnpath/internal/skills"
 )
 
-var (
-	ErrStepDone    = errors.New("step is already done")
-	ErrStepChanged = errors.New("step changed while it was checked")
-)
-
-type StepCheck struct {
-	Check   DoneCheck       `json:"check"`
-	Marked  bool            `json:"marked"`
-	Profile profile.Profile `json:"profile"`
-}
+var ErrStepDone = errors.New("step is already done")
 
 func (s *Service) MarkDone(ctx context.Context, id string, skillID skills.ID) (profile.Profile, error) {
-	p, err := s.markDone(ctx, id, skillID, func(path.Step) error { return nil })
-	if err != nil {
+	if err := s.known(skillID); err != nil {
 		return profile.Profile{}, fmt.Errorf("mark done: %w", err)
 	}
-	return p, nil
-}
-
-func (s *Service) markDone(ctx context.Context, id string, skillID skills.ID, accept func(path.Step) error) (profile.Profile, error) {
-	if err := s.known(skillID); err != nil {
-		return profile.Profile{}, err
-	}
-	return s.store.Update(ctx, id, func(p profile.Profile) (profile.Profile, error) {
+	p, err := s.store.Update(ctx, id, func(p profile.Profile) (profile.Profile, error) {
 		step, err := s.stepOf(p, skillID)
 		if err != nil {
 			return profile.Profile{}, err
 		}
-		if err := accept(step); err != nil {
-			return profile.Profile{}, err
-		}
 		return p.MarkDone(skillID, max(p.ReachedLevel(skillID), step.Required))
 	})
+	if err != nil {
+		return profile.Profile{}, fmt.Errorf("mark done: %w", err)
+	}
+	return p, nil
 }
 
 func (s *Service) UnmarkDone(ctx context.Context, id string, skillID skills.ID) (profile.Profile, error) {
@@ -74,28 +58,16 @@ func (s *Service) StepBrief(ctx context.Context, id string, skillID skills.ID) (
 	return brief, nil
 }
 
-func (s *Service) CheckDone(ctx context.Context, id string, skillID skills.ID, evidenceText string) (StepCheck, error) {
-	p, step, err := s.openStep(ctx, id, skillID)
+func (s *Service) CheckDone(ctx context.Context, id string, skillID skills.ID, evidenceText string) (DoneCheck, error) {
+	_, step, err := s.openStep(ctx, id, skillID)
 	if err != nil {
-		return StepCheck{}, fmt.Errorf("check done: %w", err)
+		return DoneCheck{}, fmt.Errorf("check done: %w", err)
 	}
 	check, err := s.agent.CheckDone(ctx, step, strings.TrimSpace(evidenceText))
 	if err != nil {
-		return StepCheck{}, fmt.Errorf("check done: %w", err)
+		return DoneCheck{}, fmt.Errorf("check done: %w", err)
 	}
-	if !check.Done || check.Degraded {
-		return StepCheck{Check: check, Profile: p}, nil
-	}
-	marked, err := s.markDone(ctx, id, skillID, func(fresh path.Step) error {
-		if fresh.Required != step.Required {
-			return ErrStepChanged
-		}
-		return nil
-	})
-	if err != nil {
-		return StepCheck{}, fmt.Errorf("check done: %w", err)
-	}
-	return StepCheck{Check: check, Marked: true, Profile: marked}, nil
+	return check, nil
 }
 
 func (s *Service) openStep(ctx context.Context, id string, skillID skills.ID) (profile.Profile, path.Step, error) {

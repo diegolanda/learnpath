@@ -135,6 +135,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .btn:focus-vi
 .brief-check textarea { resize: vertical; }
 .actions-left { display: flex; gap: 8px; flex-wrap: wrap; }
 .verdict { font-size: 13px; }
+.verdict .confirm { margin-top: 8px; }
 .verdict:not(:empty) { padding: 8px 10px; border-radius: 8px; background: var(--bg); }
 
 .change { border: 2px solid var(--accent); }

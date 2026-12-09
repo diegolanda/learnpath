@@ -18,6 +18,8 @@ var errNoTargets = errors.New("no valid target skill in the answer")
 
 var lowercaseIsNotASkill = map[string]bool{"go": true, "rest": true, "shell": true, "spring": true, "lambda": true}
 
+var pluralIsNotASkill = map[string]bool{"node": true}
+
 type goalAnswer struct {
 	Targets []targetAnswer `json:"targets"`
 }
@@ -108,6 +110,33 @@ func (a *Agent) goalFallback(text string, outcome app.Outcome) app.GoalProposal 
 	return app.GoalProposal{Targets: targets, Outcome: outcome}
 }
 
+func findSingular(g *skills.Graph, phrase string, oneWord bool) (skills.Skill, bool) {
+	for _, form := range singularForms(phrase) {
+		if oneWord && isEnglishWord(form, form != phrase) {
+			continue
+		}
+		if s, ok := g.FindByName(form); ok {
+			return s, true
+		}
+	}
+	return skills.Skill{}, false
+}
+
+func isEnglishWord(form string, stripped bool) bool {
+	return lowercaseIsNotASkill[form] || (stripped && pluralIsNotASkill[strings.ToLower(form)])
+}
+
+func singularForms(phrase string) []string {
+	forms := []string{phrase}
+	for _, suffix := range []string{"es", "s"} {
+		stem, ok := strings.CutSuffix(phrase, suffix)
+		if ok && len(stem) >= 2 && !strings.HasSuffix(stem, " ") {
+			forms = append(forms, stem)
+		}
+	}
+	return forms
+}
+
 func namedSkills(g *skills.Graph, text string) []skills.Skill {
 	const longestName = 3
 	words := strings.FieldsFunc(text, func(r rune) bool {
@@ -121,10 +150,7 @@ func namedSkills(g *skills.Graph, text string) []skills.Skill {
 	for i := 0; i < len(words); i++ {
 		for n := min(longestName, len(words)-i); n > 0; n-- {
 			phrase := strings.Join(words[i:i+n], " ")
-			if n == 1 && lowercaseIsNotASkill[phrase] {
-				continue
-			}
-			s, ok := g.FindByName(phrase)
+			s, ok := findSingular(g, phrase, n == 1)
 			if !ok {
 				continue
 			}

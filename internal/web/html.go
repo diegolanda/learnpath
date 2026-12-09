@@ -288,21 +288,15 @@ func (s *Server) checkForm(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = parseForm(w, r)
 	}
-	var result app.StepCheck
+	var check app.DoneCheck
 	if err == nil {
-		result, err = s.app.CheckDone(r.Context(), s.profileID, id, r.PostFormValue("evidence"))
+		check, err = s.app.CheckDone(r.Context(), s.profileID, id, r.PostFormValue("evidence"))
 	}
 	if err == nil {
-		s.record(result.Check.Outcome)
+		s.record(check.Outcome)
 	}
 	if !isHTMX(r) {
-		s.respondPlain(w, r, id, result, err)
-		return
-	}
-	if err == nil && result.Marked {
-		w.Header().Set("HX-Retarget", "#board")
-		w.Header().Set("HX-Reswap", "outerHTML")
-		s.respond(w, r, noticeView{Text: s.name(id) + " is done: " + result.Check.Reason}, nil, nil)
+		s.respondPlain(w, r, id, check, err)
 		return
 	}
 	verdict := verdictView{ID: id}
@@ -312,8 +306,7 @@ func (s *Server) checkForm(w http.ResponseWriter, r *http.Request) {
 		s.logFailure(r, err, code)
 		verdict.Error = messageFor(err)
 	} else {
-		c := result.Check
-		verdict = verdictView{ID: id, Done: c.Done, Reason: c.Reason, Missing: c.Missing, Source: c.Source, Degraded: c.Degraded}
+		verdict = verdictView{ID: id, Done: check.Done, Reason: check.Reason, Missing: check.Missing, Source: check.Source, Degraded: check.Degraded}
 	}
 	s.write(w, r, code, "verdict-update", struct {
 		Verdict verdictView
@@ -321,14 +314,14 @@ func (s *Server) checkForm(w http.ResponseWriter, r *http.Request) {
 	}{verdict, s.statusView(true)})
 }
 
-func (s *Server) respondPlain(w http.ResponseWriter, r *http.Request, id skills.ID, result app.StepCheck, err error) {
+func (s *Server) respondPlain(w http.ResponseWriter, r *http.Request, id skills.ID, check app.DoneCheck, err error) {
 	if err != nil {
 		s.respond(w, r, noticeView{}, nil, err)
 		return
 	}
-	text := s.name(id) + " is not done yet: " + result.Check.Reason
-	if result.Marked {
-		text = s.name(id) + " is done: " + result.Check.Reason
+	text := s.name(id) + " is not done yet: " + check.Reason
+	if check.Done {
+		text = s.name(id) + " looks done: " + check.Reason + " Use Mark done to confirm it."
 	}
 	s.renderPage(w, r, noticeView{Text: text}, nil, http.StatusOK)
 }

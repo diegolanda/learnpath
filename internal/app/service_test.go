@@ -470,42 +470,22 @@ func TestLearnerAsksTheAgentAboutAStep(t *testing.T) {
 			}
 		})
 
-		t.Run("when the fallback answers the check but says done", func(t *testing.T) {
-			t.Run("then the step is not marked done", func(t *testing.T) {
-				// arrange
-				agent := backendAgent(c)
-				agent.check = app.DoneCheck{Done: true, Outcome: app.Outcome{Source: "fallback", Degraded: true}}
-				svc := withBackendGoal(t, c, agent)
-
-				// act
-				result, err := svc.CheckDone(ctx, learnerID, restAPI, "Built a bookmarks API")
-
-				// assert
-				if err != nil {
-					t.Fatalf("check: %v", err)
-				}
-				if result.Marked || mustProfile(t, svc).ReachedLevel(restAPI) != profile.LevelNone {
-					t.Fatalf("result = %+v; a degraded check must not mark the step", result)
-				}
-			})
-		})
-
 		t.Run("when the agent says their evidence shows the step is done", func(t *testing.T) {
-			t.Run("then the step is marked done", func(t *testing.T) {
+			t.Run("then the verdict says done but the step stays open until the learner confirms", func(t *testing.T) {
 				// arrange
 				agent := backendAgent(c)
-				agent.check = app.DoneCheck{Done: true, Outcome: app.Outcome{Source: "fake"}}
+				agent.check = app.DoneCheck{Done: true, Reason: "tests cover every handler", Outcome: app.Outcome{Source: "fake"}}
 				svc := withBackendGoal(t, c, agent)
 
 				// act
-				result, err := svc.CheckDone(ctx, learnerID, restAPI, "Built a bookmarks API with tests")
+				check, err := svc.CheckDone(ctx, learnerID, restAPI, "Built a bookmarks API with tests")
 
 				// assert
 				if err != nil {
 					t.Fatalf("check: %v", err)
 				}
-				if !result.Marked || result.Profile.ReachedLevel(restAPI) != profile.DefaultTargetLevel {
-					t.Fatalf("result = %+v; want REST API marked at level %d", result, profile.DefaultTargetLevel)
+				if !check.Done || mustProfile(t, svc).ReachedLevel(restAPI) != profile.LevelNone {
+					t.Fatalf("check = %+v, reached %d; want a done verdict and no mark", check, mustProfile(t, svc).ReachedLevel(restAPI))
 				}
 			})
 		})
@@ -518,14 +498,14 @@ func TestLearnerAsksTheAgentAboutAStep(t *testing.T) {
 				svc := withBackendGoal(t, c, agent)
 
 				// act
-				result, err := svc.CheckDone(ctx, learnerID, restAPI, "Built a bookmarks API")
+				check, err := svc.CheckDone(ctx, learnerID, restAPI, "Built a bookmarks API")
 
 				// assert
 				if err != nil {
 					t.Fatalf("check: %v", err)
 				}
-				if result.Marked || result.Check.Reason != "errors are plain text" {
-					t.Fatalf("result = %+v; want the verdict and no mark", result)
+				if check.Done || check.Reason != "errors are plain text" {
+					t.Fatalf("check = %+v; want the not-done verdict", check)
 				}
 			})
 		})

@@ -199,6 +199,43 @@ func TestLearnerGetsAnAnswerWhenEveryProviderFails(t *testing.T) {
 			})
 		})
 
+		t.Run("when the goal names skills in the plural", func(t *testing.T) {
+			t.Run("then the fallback matches their singular catalog names", func(t *testing.T) {
+				// arrange
+				a := newAgent(graph, broken("claude"))
+				want := []skills.ID{golang, find(t, graph, "API"), find(t, graph, "AWS")}
+
+				// act
+				got, err := a.ResolveGoal(context.Background(), profile.GoalRole, "backend engineer in Go building APIs on AWS")
+
+				// assert
+				if err != nil {
+					t.Fatalf("ResolveGoal: %v", err)
+				}
+				if !slices.Equal(targetIDs(got), want) {
+					t.Fatalf("targets = %v; want Golang, API and AWS", targetIDs(got))
+				}
+			})
+		})
+
+		t.Run("when the goal uses plural English words that look like skill names", func(t *testing.T) {
+			t.Run("then the fallback proposes no target", func(t *testing.T) {
+				// arrange
+				a := newAgent(graph, broken("claude"))
+
+				// act
+				got, err := a.ResolveGoal(context.Background(), profile.GoalRole, "my career goes on while I fix shells, springs, lambdas and nodes at rests")
+
+				// assert
+				if err != nil {
+					t.Fatalf("ResolveGoal: %v", err)
+				}
+				if len(got.Targets) != 0 {
+					t.Fatalf("targets = %v; want none", targetIDs(got))
+				}
+			})
+		})
+
 		t.Run("when the goal uses go only as an English verb", func(t *testing.T) {
 			t.Run("then the fallback proposes no target and asks the learner to add them", func(t *testing.T) {
 				// arrange

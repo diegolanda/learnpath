@@ -272,11 +272,12 @@ func TestLearnerWorksOnAStep(t *testing.T) {
 
 				// assert
 				mustContain(t, res, "Not done yet.", "JSON error bodies")
+				mustNotContain(t, res, "Confirm done")
 			})
 		})
 
 		t.Run("when the agent says the step is done", func(t *testing.T) {
-			t.Run("then the whole board is replaced and API shows as done", func(t *testing.T) {
+			t.Run("then the verdict offers Confirm done and the step stays open", func(t *testing.T) {
 				// arrange
 				s := newSite(t, false)
 				s.setGoal(backendGoal)
@@ -286,10 +287,26 @@ func TestLearnerWorksOnAStep(t *testing.T) {
 				res := s.post(fmt.Sprintf("/steps/%d/check", s.id("API")), url.Values{"evidence": {"Built a bookmarks API"}})
 
 				// assert
-				if res.header.Get("HX-Retarget") != "#board" {
-					t.Fatalf("HX-Retarget = %q; want #board", res.header.Get("HX-Retarget"))
+				if res.header.Get("HX-Retarget") != "" {
+					t.Fatalf("HX-Retarget = %q; the check must only replace the verdict", res.header.Get("HX-Retarget"))
 				}
-				mustContain(t, res, "API is done: tests cover every handler", "pill-done")
+				mustContain(t, res, fmt.Sprintf(`id="verdict-%d"`, s.id("API")), "Done. tests cover every handler", fmt.Sprintf(`formaction="/steps/%d/done"`, s.id("API")), "Confirm done")
+				mustContain(t, s.get("/"), "0 of 3 steps done")
+			})
+
+			t.Run("then pressing Confirm done marks API done", func(t *testing.T) {
+				// arrange
+				s := newSite(t, false)
+				s.setGoal(backendGoal)
+				s.agent.check = app.DoneCheck{Done: true, Reason: "tests cover every handler"}
+				verdict := s.post(fmt.Sprintf("/steps/%d/check", s.id("API")), url.Values{"evidence": {"Built a bookmarks API"}})
+				confirm := confirmAction(t, verdict)
+
+				// act
+				res := s.post(confirm, url.Values{})
+
+				// assert
+				mustContain(t, res, "pill-done", "1 of 3 steps done")
 			})
 		})
 
@@ -351,6 +368,25 @@ func TestClientUsesTheJSONAPI(t *testing.T) {
 						t.Fatalf("step %d = %d; want %s", i, plan.Path.Steps[i].SkillID, name)
 					}
 				}
+			})
+		})
+
+		t.Run("when it asks whether a step is done and the agent says yes", func(t *testing.T) {
+			t.Run("then it gets the verdict and the step stays open", func(t *testing.T) {
+				// arrange
+				s := newSite(t, false)
+				s.api(http.MethodPost, "/api/goal", `{"kind":"role","text":"`+backendGoal+`"}`)
+				s.agent.check = app.DoneCheck{Done: true, Reason: "tests cover every handler", Missing: []string{}}
+
+				// act
+				res := s.api(http.MethodPost, fmt.Sprintf("/api/steps/%d/check", s.id("API")), `{"evidence":"Built a bookmarks API"}`)
+
+				// assert
+				var check app.DoneCheck
+				if err := json.Unmarshal([]byte(res.body), &check); err != nil || res.code != http.StatusOK || !check.Done || check.Reason != "tests cover every handler" {
+					t.Fatalf("status = %d, body %s; want a done verdict", res.code, res.body)
+				}
+				mustContain(t, s.api(http.MethodGet, "/api/profile", ""), `"done":null`)
 			})
 		})
 

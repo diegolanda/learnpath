@@ -213,5 +213,6 @@
 <div class="mono small muted">{{if .Degraded}}rule-based check{{else}}checked by {{.Source}}{{end}}</div>
 <div>{{if .Done}}Done.{{else}}Not done yet.{{end}} {{.Reason}}</div>
 {{if .Missing}}<ul>{{range .Missing}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{if .Done}}<button type="submit" class="btn btn-primary confirm" formaction="/steps/{{.ID}}/done" hx-post="/steps/{{.ID}}/done" hx-target="#board" hx-swap="outerHTML" formnovalidate>Confirm done</button>{{end}}
 {{end}}
 </div>{{end}}

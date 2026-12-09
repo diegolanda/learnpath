@@ -31,7 +31,7 @@ var badInput = []error{
 	profile.ErrInvalidTarget,
 }
 
-var conflicts = []error{app.ErrNotInPath, app.ErrStepDone, app.ErrStepChanged}
+var conflicts = []error{app.ErrNotInPath, app.ErrStepDone}
 
 func statusFor(err error) int {
 	switch {
