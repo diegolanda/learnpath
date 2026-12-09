@@ -107,6 +107,10 @@ type stepView struct {
 }
 
 type boardView struct {
+	Step         int
+	Stepper      []stepLink
+	Agent        agentView
+	Show         sections
 	Notice       noticeView
 	MaxLevel     int
 	DefaultLevel int

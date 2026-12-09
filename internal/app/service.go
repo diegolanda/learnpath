@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync/atomic"
 
 	"github.com/diegolanda/learnpath/internal/gap"
 	"github.com/diegolanda/learnpath/internal/path"
@@ -22,6 +23,29 @@ type Service struct {
 	agent   Agent
 	sources Sources
 	answers *answerCache
+	status  AgentStatus
+	rules   atomic.Bool
+}
+
+func (s *Service) WithAgentStatus(status AgentStatus) *Service {
+	s.status = status
+	return s
+}
+
+func (s *Service) AgentStatus() AgentStatus {
+	status := s.status
+	status.RulesOnly = s.rules.Load()
+	return status
+}
+
+func (s *Service) TestAgent(ctx context.Context) (Outcome, error) {
+	return s.agent.Ping(ctx)
+}
+
+func (s *Service) UseRulesOnly(on bool) {
+	s.rules.Store(on)
+	s.answers.clear()
+	s.agent.UseRulesOnly(on)
 }
 
 func NewService(graph *skills.Graph, store Store, agent Agent, sources Sources) *Service {

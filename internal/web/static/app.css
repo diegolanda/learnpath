@@ -181,3 +181,24 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .btn:focus-vi
   .top, .banner { padding-left: 16px; padding-right: 16px; }
   .board { padding: 20px 16px 40px; }
 }
+
+.import-form .skill-controls { flex-wrap: wrap; }
+.import-form .skill-controls input, .import-form .skill-controls textarea { flex: 1 1 160px; min-width: 0; width: 100%; }
+.import-form .skill-controls .btn { flex: 0 0 auto; }
+.import-form textarea { width: 100%; min-width: 0; box-sizing: border-box; resize: vertical; }
+.import-form .btn-demo { white-space: normal; }
+
+.stepper { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.stepper ol { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.stepper li a { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border: 1px solid var(--field); border-radius: 999px; color: inherit; text-decoration: none; font-size: 14px; }
+.stepper li.step-done a { background: var(--ready-bg); color: var(--ready-ink); border-color: transparent; }
+.stepper li.step-current a { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+.stepper-links { display: flex; gap: 16px; font-size: 14px; }
+
+.connect { flex: 1 1 100%; max-width: 640px; }
+.providers { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.providers li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.connect-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.connect-actions form { margin: 0; }
+.wizard-next { display: flex; justify-content: flex-end; margin-top: 12px; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }

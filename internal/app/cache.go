@@ -31,6 +31,12 @@ func (c *answerCache) get(key string) (any, bool) {
 	return v, ok
 }
 
+func (c *answerCache) clear() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	clear(c.entries)
+}
+
 func (c *answerCache) put(key string, v any) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

@@ -21,6 +21,15 @@ Open http://127.0.0.1:8080.
 
 Without `--demo`, the app starts with an empty profile.
 
+`/` opens a setup wizard at the first unfinished step:
+
+1. **Connect your AI** (`/setup/ai`): shows whether the `claude` CLI and the `codex` CLI are found and whether `ANTHROPIC_API_KEY` is set (never its value). **Test connection** makes one small call. **Continue without AI** switches to rule-based results.
+2. **Add your evidence** (`/setup/evidence`): the three imports, the proposal and the skill table. **Continue** appears when the profile has a skill.
+3. **Set your goal** (`/setup/goal`): the goal, and the path-change preview when a goal already exists. **Continue** appears when a goal is resolved.
+4. **Dashboard** (`/dashboard`): gap, path, progress, skills and the working style. **Edit evidence** and **Change goal** go back to steps 2 and 3.
+
+A learner with skills and a goal goes straight to the dashboard. `--demo` starts at step 1 with the demo profile loaded.
+
 The app creates `data/profiles.json` in the current directory on the first start. Git ignores `data/`.
 
 | Flag | Default | Meaning |

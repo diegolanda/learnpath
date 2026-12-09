@@ -250,6 +250,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `2b48d3d`
 - **Looking back:** —
 
+### D18. Guided setup wizard before the dashboard
+
+- **When:** day 1
+- **Area:** web, UI flow
+- **Context:** One long page shows the AI status, three imports, the proposal, the skill table, the goal, the gap and the path at once. A new learner does not know where to start, and the demo video has to scroll.
+- **Options considered:** one long page; a wizard of setup steps followed by a dashboard
+- **Choice:** `GET /` redirects to the first unfinished step: 1 "Connect your AI", 2 "Add your evidence", 3 "Set your goal", then the dashboard. A learner with skills and a goal lands on the dashboard. A stepper shows steps 1 to 4. Each step renders the existing partials and calls the existing handlers and use cases. A response keeps the learner on the step in the htmx `HX-Current-URL` header. Step 1 shows which providers exist (`claude` CLI, `codex` CLI, `ANTHROPIC_API_KEY` set or not, never its value), tests the connection with one small call, and can switch to rule-based mode. `--demo` starts at step 1 with the demo profile loaded.
+- **Why:** Each screen asks for one thing, in the order the domain needs it: evidence before a gap, a goal before a path. No handler or use case changes. Trade-off: one more redirect, and whether step 1 is done is held in server memory, so a restart shows step 1 again.
+- **Agent's role:** I mapped each step to the existing partials and chose the htmx current-URL header so that the POST handlers stay unchanged. TODO(me)
+- **Commits:** pending
+- **Looking back:** —
+
 ## Anything else
 
 Known limitations:
