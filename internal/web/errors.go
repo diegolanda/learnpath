@@ -50,6 +50,10 @@ var githubFailures = []knownFailure{
 	{app.ErrNotLinkedInExport, http.StatusBadRequest, "This file is not a LinkedIn data export ZIP. Upload the ZIP that LinkedIn emails you."},
 	{app.ErrExportTooLarge, http.StatusRequestEntityTooLarge, "This export is too large. learnpath reads exports up to 20 MB, with at most 500 files and CSV files up to 4 MB."},
 	{app.ErrLinkedInOff, http.StatusServiceUnavailable, "LinkedIn import is not set up on this server."},
+	{app.ErrResumeEmpty, http.StatusBadRequest, "Paste your resume text or choose a .txt or .md file first."},
+	{app.ErrResumeNotText, http.StatusBadRequest, "This file is not UTF-8 text. Save your resume as UTF-8 .txt or .md, or paste its text."},
+	{app.ErrResumeTooLarge, http.StatusRequestEntityTooLarge, "This resume is too large. learnpath reads resumes up to 200 KB of text."},
+	{app.ErrResumeOff, http.StatusServiceUnavailable, "Resume import is not set up on this server."},
 	{errNoUpload, http.StatusBadRequest, "Choose the export ZIP file first."},
 }
 

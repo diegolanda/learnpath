@@ -132,6 +132,37 @@ func TestLearnerStartsTheDemo(t *testing.T) {
 			})
 		})
 
+		t.Run("when the learner imports the demo resume and every LLM fails", func(t *testing.T) {
+			t.Run("then the proposal holds the skill names the resume matches, with the rule-based banner", func(t *testing.T) {
+				// arrange
+				s := start(t, args(t), failEnv)
+
+				// act
+				res, err := http.PostForm("http://"+s.addr+"/import/resume/demo", url.Values{})
+
+				// assert
+				if err != nil {
+					t.Fatalf("post: %v", err)
+				}
+				defer res.Body.Close()
+				body, err := io.ReadAll(res.Body)
+				if err != nil {
+					t.Fatalf("read: %v", err)
+				}
+				page := string(body)
+				for _, want := range []string{"Import from your resume", "skill names only, no agent levels", "Resume: Named in the resume", "The LLM is unavailable"} {
+					if !strings.Contains(page, want) {
+						t.Fatalf("page does not contain %q", want)
+					}
+				}
+				for _, absent := range []string{"Keep this working style:", "source-Agent"} {
+					if strings.Contains(page, absent) {
+						t.Fatalf("page contains %q; want name matches only", absent)
+					}
+				}
+			})
+		})
+
 		t.Run("when the idle process is asked to stop", func(t *testing.T) {
 			t.Run("then the server shuts down cleanly", func(t *testing.T) {
 				// arrange

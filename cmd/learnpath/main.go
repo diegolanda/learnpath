@@ -18,6 +18,7 @@ import (
 	"github.com/diegolanda/learnpath/internal/app"
 	"github.com/diegolanda/learnpath/internal/ingest/github"
 	"github.com/diegolanda/learnpath/internal/ingest/linkedin"
+	"github.com/diegolanda/learnpath/internal/ingest/resume"
 	"github.com/diegolanda/learnpath/internal/skills"
 	"github.com/diegolanda/learnpath/internal/store"
 	"github.com/diegolanda/learnpath/internal/web"
@@ -145,15 +146,18 @@ func build(ctx context.Context, opts options, getenv func(string) string, logger
 		return nil, err
 	}
 	var demoExport []byte
+	var demoResume string
 	if opts.demo {
 		if demoExport, err = linkedin.DemoExport(); err != nil {
 			return nil, err
 		}
+		demoResume = resume.DemoText
 	}
-	sources := app.Sources{GitHub: source.importer, LinkedIn: linkedin.NewReader(graph, time.Now)}
+	sources := app.Sources{GitHub: source.importer, LinkedIn: linkedin.NewReader(graph, time.Now), Resume: resume.NewReader(graph)}
 	return web.New(web.Config{
 		App:          app.NewService(graph, profiles, learner, sources),
 		DemoLinkedIn: demoExport,
+		DemoResume:   demoResume,
 		Graph:        graph,
 		ProfileID:    profileID,
 		ProfileLabel: label,

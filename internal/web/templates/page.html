@@ -55,7 +55,17 @@
 </div>
 {{if .Import.DemoLinkedIn}}<button type="submit" class="btn btn-demo" formaction="/import/linkedin/demo" hx-post="/import/linkedin/demo" hx-encoding="application/x-www-form-urlencoded" formenctype="application/x-www-form-urlencoded" formnovalidate>Use the invented demo export</button>{{end}}
 </form>
-<div class="import-row"><div><div class="strong">Resume</div><div class="small muted">PDF, Markdown or text</div></div><span class="tag">Next stage</span></div>
+<form class="import-row import-form" method="post" action="/import/resume" enctype="multipart/form-data" hx-post="/import/resume" hx-encoding="multipart/form-data" hx-disabled-elt="find .btn-primary, find .btn-demo">
+<div class="import-head"><div class="strong">Resume</div><div class="small muted">Paste the text, or choose a .txt or .md file. A chosen file is used instead of pasted text. Export a PDF resume to text first. The text is read once and not kept.</div></div>
+<label class="sr-only" for="resume-text">Resume text</label>
+<textarea id="resume-text" name="resume" rows="4" spellcheck="false" placeholder="Paste your resume as text or Markdown"></textarea>
+<div class="skill-controls">
+<label class="sr-only" for="resume-file">Resume file</label>
+<input id="resume-file" name="resume-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown">
+<button type="submit" class="btn btn-primary">Import<span class="busy"> · reading resume…</span></button>
+</div>
+{{if .Import.DemoResume}}<button type="submit" class="btn btn-demo" formaction="/import/resume/demo" hx-post="/import/resume/demo" hx-encoding="application/x-www-form-urlencoded" formenctype="application/x-www-form-urlencoded" formnovalidate>Use the invented demo resume</button>{{end}}
+</form>
 <form class="import-row import-form" method="post" action="/import/github" hx-post="/import/github" hx-disabled-elt="find button">
 <div class="import-head"><div class="strong">GitHub · read-only</div><div class="small muted">Languages, manifests, tests and commit style{{with .Import.Via}} · via {{.}}{{end}}</div></div>
 <div class="skill-controls">

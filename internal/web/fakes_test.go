@@ -124,6 +124,16 @@ func (f *fakeLinkedIn) Read(_ context.Context, archive io.ReaderAt, size int64) 
 	return f.signals, f.err
 }
 
+type fakeResume struct {
+	signals app.Signals
+	read    []string
+}
+
+func (f *fakeResume) Read(_ context.Context, text string) (app.Signals, error) {
+	f.read = append(f.read, text)
+	return f.signals, nil
+}
+
 func (a *fakeAgent) StepBrief(context.Context, path.Step, profile.Profile, profile.WorkingStyle) (app.Brief, error) {
 	b := a.brief
 	b.Outcome = a.outcome
@@ -144,6 +154,7 @@ type site struct {
 	store    *memoryStore
 	github   *fakeGitHub
 	linkedin *fakeLinkedIn
+	resume   *fakeResume
 }
 
 func newSite(t *testing.T, degraded bool) site {
@@ -173,8 +184,11 @@ func newSite(t *testing.T, degraded bool) site {
 	s.linkedin = &fakeLinkedIn{signals: app.Signals{Positions: 3, Items: []evidence.Item{
 		{Source: evidence.SourceLinkedIn, SkillID: s.id("GraphQL"), Level: profile.LevelGuided, Years: 2.5, Note: "Listed in Skills.csv, mentioned in 1 position: Full Stack Developer"},
 	}}}
+	s.resume = &fakeResume{signals: app.Signals{Items: []evidence.Item{
+		{Source: evidence.SourceResume, SkillID: s.id("Docker"), Level: profile.LevelAware, Note: "Named in the resume"},
+	}}}
 	s.store = &memoryStore{profiles: map[string]profile.Profile{}}
-	svc := app.NewService(graph, s.store, s.agent, app.Sources{GitHub: s.github, LinkedIn: s.linkedin})
+	svc := app.NewService(graph, s.store, s.agent, app.Sources{GitHub: s.github, LinkedIn: s.linkedin, Resume: s.resume})
 	server, err := web.New(web.Config{App: svc, Graph: graph, ProfileID: learnerID, ProfileLabel: "invented demo profile", Providers: []string{"claude"}, GitHubUser: "ana-rojas-demo", GitHubVia: "demo data", DemoLinkedIn: []byte("invented demo export")})
 	if err != nil {
 		t.Fatalf("new server: %v", err)

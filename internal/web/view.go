@@ -179,7 +179,7 @@ func (s *Server) statusView(oob bool) statusView {
 	switch {
 	case llm.Degraded:
 		v.Label = "LLM: fallback · rule-based"
-		v.Banner = "The LLM is unavailable. Showing rule-based results: goals matched by skill names, generic briefs, and done checks you confirm yourself."
+		v.Banner = "The LLM is unavailable. Showing rule-based results: goals and resumes matched by skill names, generic briefs, and done checks you confirm yourself."
 		if len(llm.Warnings) > 0 {
 			v.Banner += " Details: " + strings.Join(llm.Warnings, "; ") + "."
 		}

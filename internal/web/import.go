@@ -29,6 +29,7 @@ type importView struct {
 	Username     string
 	Via          string
 	DemoLinkedIn bool
+	DemoResume   bool
 	Pending      *proposalView
 }
 
@@ -190,7 +191,7 @@ func (s *Server) pendingImportWithToken() (*app.Import, string) {
 }
 
 func (s *Server) importView(p profile.Profile) importView {
-	v := importView{Username: s.githubUser, Via: s.githubVia, DemoLinkedIn: len(s.demoLinkedIn) > 0}
+	v := importView{Username: s.githubUser, Via: s.githubVia, DemoLinkedIn: len(s.demoLinkedIn) > 0, DemoResume: s.demoResume != ""}
 	pending, token := s.pendingImportWithToken()
 	if pending == nil {
 		return v
@@ -199,10 +200,11 @@ func (s *Server) importView(p profile.Profile) importView {
 		v.Username = pending.Username
 	}
 	title, meta := proposalHeading(*pending)
-	empty := "No catalog skill was found in these repos."
-	if pending.Origin == evidence.SourceLinkedIn {
-		empty = "No catalog skill was found in this export."
-	}
+	empty := map[evidence.Source]string{
+		evidence.SourceGitHub:   "No catalog skill was found in these repos.",
+		evidence.SourceLinkedIn: "No catalog skill was found in this export.",
+		evidence.SourceResume:   "No catalog skill was found in this resume.",
+	}[pending.Origin]
 	v.Pending = &proposalView{
 		Token:    token,
 		Title:    title,
@@ -223,6 +225,12 @@ func proposalHeading(imported app.Import) (string, string) {
 	how := "assessed by " + imported.Source
 	if imported.Degraded {
 		how = "levels from rules"
+	}
+	if imported.Origin == evidence.SourceResume {
+		if imported.Degraded {
+			how = "skill names only, no agent levels"
+		}
+		return "Import from your resume", "read once, not kept · " + how
 	}
 	return "Import from GitHub · " + imported.Username, fmt.Sprintf("%d repo%s read · %s", imported.Repos, plural(imported.Repos), how)
 }

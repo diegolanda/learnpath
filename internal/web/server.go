@@ -47,6 +47,7 @@ type UseCases interface {
 	ImportGitHub(ctx context.Context, username string) (app.Import, error)
 	AcceptImport(ctx context.Context, id string, accepted app.Accepted) (profile.Profile, error)
 	ImportLinkedIn(ctx context.Context, archive io.ReaderAt, size int64) (app.Import, error)
+	ImportResume(ctx context.Context, text string) (app.Import, error)
 }
 
 type Config struct {
@@ -58,6 +59,7 @@ type Config struct {
 	GitHubUser   string
 	GitHubVia    string
 	DemoLinkedIn []byte
+	DemoResume   string
 	Logger       *slog.Logger
 }
 
@@ -69,6 +71,7 @@ type Server struct {
 	githubUser   string
 	githubVia    string
 	demoLinkedIn []byte
+	demoResume   string
 	log          *slog.Logger
 	pages        *template.Template
 	mux          *http.ServeMux
@@ -106,6 +109,7 @@ func New(cfg Config) (*Server, error) {
 		githubUser:   cfg.GitHubUser,
 		githubVia:    cfg.GitHubVia,
 		demoLinkedIn: cfg.DemoLinkedIn,
+		demoResume:   cfg.DemoResume,
 		log:          logger,
 		pages:        pages,
 		mux:          http.NewServeMux(),
@@ -185,6 +189,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /import/cancel", s.cancelImport)
 	s.mux.HandleFunc("POST /import/linkedin", s.importLinkedInForm)
 	s.mux.HandleFunc("POST /import/linkedin/demo", s.importDemoLinkedIn)
+	s.mux.HandleFunc("POST /import/resume", s.importResumeForm)
+	s.mux.HandleFunc("POST /import/resume/demo", s.importDemoResume)
 	s.apiRoutes()
 }
 

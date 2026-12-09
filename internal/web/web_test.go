@@ -16,7 +16,7 @@ import (
 func TestLearnerOpensThePage(t *testing.T) {
 	t.Run("given a learner with no profile yet", func(t *testing.T) {
 		t.Run("when they open the page", func(t *testing.T) {
-			t.Run("then the three sections, the import placeholder and the unused LLM badge appear", func(t *testing.T) {
+			t.Run("then the three sections, the import forms and the unused LLM badge appear", func(t *testing.T) {
 				// arrange
 				s := newSite(t, false)
 
@@ -27,7 +27,7 @@ func TestLearnerOpensThePage(t *testing.T) {
 				if res.code != http.StatusOK {
 					t.Fatalf("status = %d", res.code)
 				}
-				mustContain(t, res, "Skill profile", "Goal and gap analysis", "Learning path and progress", "Import evidence", "Next stage", "LLM: claude · not used yet", "/static/htmx.min.js")
+				mustContain(t, res, "Skill profile", "Goal and gap analysis", "Learning path and progress", "Import evidence", `action="/import/resume"`, "LLM: claude · not used yet", "/static/htmx.min.js")
 			})
 
 			t.Run("then the page script is served", func(t *testing.T) {
