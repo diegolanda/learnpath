@@ -272,6 +272,21 @@ func TestLearnerAdjustsTheGapByHand(t *testing.T) {
 			})
 		})
 
+		t.Run("when the learner restores a skill they removed", func(t *testing.T) {
+			t.Run("then it is neither removed nor added", func(t *testing.T) {
+				// arrange
+				o := none.Remove(docker)
+
+				// act
+				o = o.Restore(docker)
+
+				// assert
+				if o.IsAdded(docker) || o.IsRemoved(docker) {
+					t.Fatalf("overrides = %+v; want docker back to no override", o)
+				}
+			})
+		})
+
 		t.Run("when the learner adds the same skill twice", func(t *testing.T) {
 			t.Run("then it appears once", func(t *testing.T) {
 				// arrange

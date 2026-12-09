@@ -67,6 +67,10 @@ func (s *Service) RemoveSkill(ctx context.Context, id string, skillID skills.ID)
 	return s.changeOverrides(ctx, id, skillID, "remove skill from gap", profile.Overrides.Remove)
 }
 
+func (s *Service) RestoreSkill(ctx context.Context, id string, skillID skills.ID) (profile.Profile, error) {
+	return s.changeOverrides(ctx, id, skillID, "restore skill to gap", profile.Overrides.Restore)
+}
+
 func (s *Service) changeOverrides(ctx context.Context, id string, skillID skills.ID, action string, change func(profile.Overrides, skills.ID) profile.Overrides) (profile.Profile, error) {
 	if err := s.known(skillID); err != nil {
 		return profile.Profile{}, fmt.Errorf("%s: %w", action, err)

@@ -29,6 +29,12 @@ func (o Overrides) Remove(id skills.ID) Overrides {
 	return next
 }
 
+func (o Overrides) Restore(id skills.ID) Overrides {
+	next := o.clone()
+	next.Removed = without(next.Removed, id)
+	return next
+}
+
 func (o Overrides) IsAdded(id skills.ID) bool {
 	return slices.Contains(o.Added, id)
 }

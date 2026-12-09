@@ -224,6 +224,30 @@ func TestLearnerEditsTheGap(t *testing.T) {
 			})
 		})
 
+		t.Run("when they remove API and then restore it", func(t *testing.T) {
+			t.Run("then API is back as a prerequisite, not as a skill they added", func(t *testing.T) {
+				// arrange
+				svc := withBackendGoal(t, c, backendAgent(c))
+				api := c.id("API")
+				if _, err := svc.RemoveSkill(ctx, learnerID, api); err != nil {
+					t.Fatalf("remove: %v", err)
+				}
+
+				// act
+				p, err := svc.RestoreSkill(ctx, learnerID, api)
+
+				// assert
+				if err != nil {
+					t.Fatalf("restore: %v", err)
+				}
+				items := mustGap(t, svc)
+				i := slices.IndexFunc(items, func(i gap.Item) bool { return i.SkillID == api })
+				if i < 0 || items[i].Reason != gap.ReasonPrerequisite || p.Overrides.IsAdded(api) {
+					t.Fatalf("gap = %v, overrides %+v; want API back as a prerequisite only", items, p.Overrides)
+				}
+			})
+		})
+
 		t.Run("when they add a skill id that is not in the catalog", func(t *testing.T) {
 			t.Run("then the change is rejected", func(t *testing.T) {
 				// arrange
