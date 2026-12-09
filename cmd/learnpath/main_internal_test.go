@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"flag"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -12,24 +11,9 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/diegolanda/learnpath/internal/skills"
 )
 
 func noEnv(string) string { return "" }
-
-func typescriptYears(t *testing.T) string {
-	t.Helper()
-	graph, err := skills.Load()
-	if err != nil {
-		t.Fatalf("load catalog: %v", err)
-	}
-	ts, ok := graph.FindByName("TypeScript")
-	if !ok {
-		t.Fatalf("TypeScript not in catalog")
-	}
-	return fmt.Sprintf(`id="years-%d" name="years" type="number" min="0" step="0.5" value="6"`, ts.ID)
-}
 
 func failEnv(key string) string {
 	if key == "LEARNPATH_FAIL_LLM" {
@@ -89,7 +73,7 @@ func TestLearnerStartsTheDemo(t *testing.T) {
 		}
 
 		t.Run("when the learner opens the page", func(t *testing.T) {
-			t.Run("then the wizard starts at step 1 and step 2 holds the invented TypeScript profile", func(t *testing.T) {
+			t.Run("then the wizard starts at step 1 with an empty profile and the invented import fixtures", func(t *testing.T) {
 				// arrange
 				s := start(t, args(t), failEnv)
 
@@ -101,11 +85,13 @@ func TestLearnerStartsTheDemo(t *testing.T) {
 				if !strings.Contains(first, "Connect your AI") {
 					t.Fatalf("the first page is not step 1")
 				}
-				typescript := typescriptYears(t)
-				for _, want := range []string{"invented demo profile", typescript, "LLM: claude · not used yet"} {
+				for _, want := range []string{"Ana Rojas · invented demo profile", "Add or import at least one skill to continue", "Use the invented demo export", "Use the invented demo resume", `value="ana-rojas-demo"`, "LLM: claude · not used yet"} {
 					if !strings.Contains(page, want) {
 						t.Fatalf("page does not contain %q", want)
 					}
+				}
+				if strings.Contains(page, `class="strong skill-name"`) {
+					t.Fatalf("the demo profile has skills; want an empty profile")
 				}
 			})
 		})

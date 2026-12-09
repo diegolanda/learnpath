@@ -129,7 +129,7 @@ func build(ctx context.Context, opts options, getenv func(string) string, logger
 	profiles := store.NewJSONStore(opts.data)
 	profileID, label := learnerProfileID, ""
 	if opts.demo {
-		if err := seedDemo(ctx, graph, profiles); err != nil {
+		if err := seedDemo(ctx, profiles); err != nil {
 			return nil, err
 		}
 		profileID, label = demoProfileID, demoLabel

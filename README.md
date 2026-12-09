@@ -17,7 +17,7 @@ go run ./cmd/learnpath --demo
 
 Open http://127.0.0.1:8080.
 
-`--demo` loads an invented learner, Ana Rojas, and resets that profile on every start. It also adds a canned GitHub user (`ana-rojas-demo`), an invented LinkedIn export and an invented resume. The demo imports make no network calls.
+`--demo` starts an invented learner, "Ana Rojas · invented demo profile", with an empty profile: no skills, no goal and no working style. The profile is reset on every start. The import cards offer invented data: the GitHub user `ana-rojas-demo`, "Use the invented demo export" and "Use the invented demo resume". The demo imports make no network calls.
 
 Without `--demo`, the app starts with an empty profile.
 
@@ -28,7 +28,7 @@ Without `--demo`, the app starts with an empty profile.
 3. **Set your goal** (`/setup/goal`): the goal, and the path-change preview when a goal already exists. **Continue** appears when a goal is resolved.
 4. **Dashboard** (`/dashboard`): gap, path, progress, skills and the working style. **Edit evidence** and **Change goal** go back to steps 2 and 3.
 
-A learner with skills and a goal goes straight to the dashboard. `--demo` starts at step 1 with the demo profile loaded.
+A learner with skills and a goal goes straight to the dashboard. `--demo` starts at step 1 with the empty demo profile. To walk the whole flow, continue from step 1, import one or more of the invented fixtures in step 2 and save the proposal, resolve a goal in step 3, then continue to the dashboard.
 
 The app creates `data/profiles.json` in the current directory on the first start. Git ignores `data/`.
 
@@ -37,7 +37,7 @@ The app creates `data/profiles.json` in the current directory on the first start
 | `--addr` | `127.0.0.1:8080` | Address to listen on |
 | `--data` | `data/profiles.json` | JSON file that stores profiles |
 | `--llm` | `auto` | LLM providers: `off`, `auto`, `claude`, `codex` or `api` |
-| `--demo` | off | Start with the invented demo profile |
+| `--demo` | off | Start with the empty invented demo profile and the invented import data |
 | `--github-private` | off | Also read private repos through `gh` (see Imports) |
 
 The server accepts requests only from `localhost` or a loopback address. It also refuses POST requests from other sites. Other devices cannot open it.
