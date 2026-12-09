@@ -130,6 +130,9 @@ func TestLearnerImportsGitHubProfile(t *testing.T) {
 				if err := json.Unmarshal([]byte(imported.body), &got); err != nil || imported.code != http.StatusOK || len(got.Proposal.Suggestions) != 2 || len(got.GitHubWarnings) != 1 || len(got.Warnings) != 1 {
 					t.Fatalf("import = %d %s; want a proposal with 2 skills, the GitHub warning and the agent warning", imported.code, imported.body)
 				}
+				for _, key := range []string{`"suggestions":[`, `"skill_id":`, `"sources":["github"]`, `"github_warnings":`} {
+					mustContain(t, imported, key)
+				}
 				if res.code != http.StatusOK || s.store.profiles[learnerID].Style.LearnsBy != profile.LearnByReading {
 					t.Fatalf("accept = %d %s; want the style saved", res.code, res.body)
 				}

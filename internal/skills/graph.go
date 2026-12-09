@@ -28,9 +28,9 @@ const MaxDepth = 2
 type ID int
 
 type Skill struct {
-	ID       ID
-	Name     string
-	ParentID ID
+	ID       ID     `json:"id"`
+	Name     string `json:"name"`
+	ParentID ID     `json:"parent_id"`
 }
 
 func (s Skill) IsRoot() bool {

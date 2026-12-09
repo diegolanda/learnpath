@@ -35,6 +35,7 @@ type apiError struct {
 
 func (s *Server) apiRoutes() {
 	s.mux.HandleFunc("GET /api/profile", s.apiProfile)
+	s.mux.HandleFunc("GET /api/skills", s.apiSkills)
 	s.mux.HandleFunc("PUT /api/skills", s.apiSetSkill)
 	s.mux.HandleFunc("GET /api/gap", s.apiGap)
 	s.mux.HandleFunc("POST /api/gap/add", s.apiOverride(s.app.AddSkill))
@@ -57,6 +58,10 @@ type overrideFunc = func(ctx context.Context, id string, skillID skills.ID) (pro
 func (s *Server) apiProfile(w http.ResponseWriter, r *http.Request) {
 	p, err := s.app.Profile(r.Context(), s.profileID)
 	s.reply(w, r, p, err)
+}
+
+func (s *Server) apiSkills(w http.ResponseWriter, r *http.Request) {
+	s.reply(w, r, s.graph.All(), nil)
 }
 
 func (s *Server) apiSetSkill(w http.ResponseWriter, r *http.Request) {

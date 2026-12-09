@@ -74,12 +74,14 @@ The GitHub import and the resume import also propose a working style: how the le
 The `/api` routes call the same use cases as the page. They are for scripts on the same computer.
 
 - Requests with a body must send `Content-Type: application/json`. Other requests get 415.
-- Skills are identified by their numeric catalog id, as in `GET /api/profile`. No route lists the catalog.
+- Skills are identified by their numeric catalog id. `GET /api/skills` lists every id with its name and its prerequisite (`parent_id`, 0 for a root skill).
+- Responses use snake_case keys.
 - A goal `kind` is `role`, `project` or `stack`.
 - The LinkedIn import and the resume import are on the page only. They have no `/api` route.
 
 | Route | Body |
 |---|---|
+| `GET /api/skills` | — |
 | `GET /api/profile` | — |
 | `PUT /api/skills` | `{"id":19,"level":2,"years":1}` |
 | `GET /api/gap` | — |

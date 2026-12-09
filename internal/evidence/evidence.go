@@ -2,6 +2,7 @@ package evidence
 
 import (
 	"cmp"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -29,11 +30,11 @@ func (s Source) Valid() bool {
 }
 
 type Item struct {
-	Source  Source
-	SkillID skills.ID
-	Level   profile.Level
-	Years   float64
-	Note    string
+	Source  Source        `json:"source"`
+	SkillID skills.ID     `json:"skill_id"`
+	Level   profile.Level `json:"level"`
+	Years   float64       `json:"years"`
+	Note    string        `json:"note"`
 }
 
 const (
@@ -51,8 +52,8 @@ const (
 )
 
 type Conflict struct {
-	Field  ConflictField
-	Claims []Item
+	Field  ConflictField `json:"field"`
+	Claims []Item        `json:"claims"`
 }
 
 func (c Conflict) Lowest() Item {
@@ -64,12 +65,12 @@ func (c Conflict) Highest() Item {
 }
 
 type Suggestion struct {
-	SkillID   skills.ID
-	Level     profile.Level
-	Years     float64
-	Sources   []Source
-	Evidence  []Item
-	Conflicts []Conflict
+	SkillID   skills.ID     `json:"skill_id"`
+	Level     profile.Level `json:"level"`
+	Years     float64       `json:"years"`
+	Sources   []Source      `json:"sources"`
+	Evidence  []Item        `json:"evidence"`
+	Conflicts []Conflict    `json:"conflicts"`
 }
 
 func (s Suggestion) NeedsAnswer() bool {
@@ -81,13 +82,24 @@ func (s Suggestion) AsSkill() profile.Skill {
 }
 
 type Skipped struct {
-	Item   Item
-	Reason error
+	Item   Item  `json:"item"`
+	Reason error `json:"-"`
+}
+
+func (s Skipped) MarshalJSON() ([]byte, error) {
+	reason := ""
+	if s.Reason != nil {
+		reason = s.Reason.Error()
+	}
+	return json.Marshal(struct {
+		Item   Item   `json:"item"`
+		Reason string `json:"reason"`
+	}{s.Item, reason})
 }
 
 type Proposal struct {
-	Suggestions []Suggestion
-	Skipped     []Skipped
+	Suggestions []Suggestion `json:"suggestions"`
+	Skipped     []Skipped    `json:"skipped"`
 }
 
 func (p Proposal) For(id skills.ID) (Suggestion, bool) {
