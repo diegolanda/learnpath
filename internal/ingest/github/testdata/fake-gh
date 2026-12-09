@@ -1,0 +1,13 @@
+#!/bin/sh
+if [ "$1" = "auth" ]; then
+  if [ "$FAKE_GH_AUTH" = "ok" ]; then exit 0; fi
+  echo "You are not logged into any GitHub hosts." >&2
+  exit 1
+fi
+if [ -n "$FAKE_GH_ARGS" ]; then printf '%s\n' "$@" > "$FAKE_GH_ARGS"; fi
+if [ -n "$FAKE_GH_PWD" ]; then pwd > "$FAKE_GH_PWD"; ls -A | wc -l | tr -d ' ' >> "$FAKE_GH_PWD"; fi
+if [ -n "$FAKE_GH_ERROR" ]; then
+  echo "$FAKE_GH_ERROR" >&2
+  exit 1
+fi
+printf '%s' "$FAKE_GH_BODY"

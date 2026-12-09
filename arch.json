@@ -11,7 +11,7 @@
     "internal/store":           { "role": "adapter: persistence",         "may": ["internal/app", "internal/profile"],                            "denyStd": ["net", "os/exec"] },
     "internal/ingest/linkedin": { "role": "adapter: LinkedIn data export", "may": ["internal/app", "internal/skills", "internal/evidence"],         "denyStd": ["net", "os/exec", "database"] },
     "internal/ingest/resume":   { "role": "adapter: resume upload",       "may": ["internal/app", "internal/skills", "internal/evidence", "github.com/ledongthuc/pdf"], "denyStd": ["net", "os/exec", "database"] },
-    "internal/ingest/github":   { "role": "adapter: GitHub read-only",    "may": ["internal/app", "internal/skills", "internal/evidence"],         "denyStd": ["database"] },
+    "internal/ingest/github":   { "role": "adapter: GitHub read-only",    "may": ["internal/app", "internal/skills", "internal/profile", "internal/evidence"],         "denyStd": ["database"] },
     "internal/web":             { "role": "delivery: HTTP + HTML",        "may": ["internal/app", "internal/skills", "internal/profile", "internal/evidence", "internal/gap", "internal/path"], "denyStd": ["os/exec", "database"] }
   }
 }

@@ -9,9 +9,21 @@ import (
 
 var ErrProfileNotFound = errors.New("profile not found")
 
+var (
+	ErrInvalidGitHubUsername = errors.New("GitHub username is not valid")
+	ErrGitHubUserNotFound    = errors.New("GitHub user not found")
+	ErrGitHubUnreachable     = errors.New("GitHub cannot be reached")
+	ErrGitHubRateLimited     = errors.New("GitHub rate limit reached")
+	ErrGitHubRefused         = errors.New("GitHub refused the request")
+)
+
 type Store interface {
 	Load(ctx context.Context, id string) (profile.Profile, error)
 	Save(ctx context.Context, p profile.Profile) error
 	Update(ctx context.Context, id string, change func(profile.Profile) (profile.Profile, error)) (profile.Profile, error)
 	Delete(ctx context.Context, id string) error
+}
+
+type GitHubSource interface {
+	Fetch(ctx context.Context, username string) (Signals, error)
 }

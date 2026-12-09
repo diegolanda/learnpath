@@ -1,0 +1,350 @@
+{
+ "/repos/ana-rojas-demo/expense-api/commits?author=ana-rojas-demo&per_page=30": [
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-20T00:00:00Z"
+    },
+    "message": "feat(expenses): paginate the list"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-17T00:00:00Z"
+    },
+    "message": "test(expenses): add pagination cases"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-14T00:00:00Z"
+    },
+    "message": "fix(auth): refresh expired tokens"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-11T00:00:00Z"
+    },
+    "message": "feat: export expenses as CSV"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-08T00:00:00Z"
+    },
+    "message": "docs: explain the env variables"
+   }
+  }
+ ],
+ "/repos/ana-rojas-demo/expense-api/contents/package.json": {
+  "content": "ewogICJkZXBlbmRlbmNpZXMiOiB7CiAgICAiZXhwcmVzcyI6ICJeNC4xOS4wIiwKICAgICJwZyI6\nICJeOC4xMS4wIiwKICAgICJqc29ud2VidG9rZW4iOiAiXjkuMC4wIgogIH0sCiAgImRldkRlcGVu\nZGVuY2llcyI6IHsKICAgICJqZXN0IjogIl4yOS43LjAiLAogICAgInR5cGVzY3JpcHQiOiAiXjUu\nNC4wIgogIH0KfQ==\n",
+  "encoding": "base64",
+  "type": "file"
+ },
+ "/repos/ana-rojas-demo/expense-api/git/trees/main?recursive=1": {
+  "tree": [
+   {
+    "path": "package.json",
+    "type": "blob"
+   },
+   {
+    "path": "src/server.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/routes/expenses.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/routes/expenses.spec.ts",
+    "type": "blob"
+   },
+   {
+    "path": "Dockerfile",
+    "type": "blob"
+   },
+   {
+    "path": ".github/workflows/test.yml",
+    "type": "blob"
+   }
+  ],
+  "truncated": false
+ },
+ "/repos/ana-rojas-demo/expense-api/languages": {
+  "Dockerfile": 400,
+  "TypeScript": 30000
+ },
+ "/repos/ana-rojas-demo/go-katas/commits?author=ana-rojas-demo&per_page=30": [
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-30T00:00:00Z"
+    },
+    "message": "test: wordcount ignores punctuation"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-26T00:00:00Z"
+    },
+    "message": "feat: wordcount kata"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-22T00:00:00Z"
+    },
+    "message": "test: fizzbuzz table cases"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-18T00:00:00Z"
+    },
+    "message": "feat: fizzbuzz kata"
+   }
+  }
+ ],
+ "/repos/ana-rojas-demo/go-katas/git/trees/main?recursive=1": {
+  "tree": [
+   {
+    "path": "go.mod",
+    "type": "blob"
+   },
+   {
+    "path": "fizzbuzz/fizzbuzz.go",
+    "type": "blob"
+   },
+   {
+    "path": "fizzbuzz/fizzbuzz_test.go",
+    "type": "blob"
+   },
+   {
+    "path": "wordcount/wordcount.go",
+    "type": "blob"
+   },
+   {
+    "path": "wordcount/wordcount_test.go",
+    "type": "blob"
+   }
+  ],
+  "truncated": false
+ },
+ "/repos/ana-rojas-demo/go-katas/languages": {
+  "Go": 5200
+ },
+ "/repos/ana-rojas-demo/habit-tracker/commits?author=ana-rojas-demo&per_page=30": [
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-28T00:00:00Z"
+    },
+    "message": "feat(habits): add weekly streaks"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-26T00:00:00Z"
+    },
+    "message": "test(habits): cover streak reset at midnight"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-24T00:00:00Z"
+    },
+    "message": "fix: keep filters after reload"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-22T00:00:00Z"
+    },
+    "message": "refactor: split habit list into rows"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-20T00:00:00Z"
+    },
+    "message": "feat: dark mode toggle"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-18T00:00:00Z"
+    },
+    "message": "test: snapshot the empty state"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-11-16T00:00:00Z"
+    },
+    "message": "chore: bump next to 14.2"
+   }
+  }
+ ],
+ "/repos/ana-rojas-demo/habit-tracker/contents/package.json": {
+  "content": "ewogICJkZXBlbmRlbmNpZXMiOiB7CiAgICAicmVhY3QiOiAiXjE4LjMuMCIsCiAgICAibmV4dCI6\nICJeMTQuMi4wIgogIH0sCiAgImRldkRlcGVuZGVuY2llcyI6IHsKICAgICJqZXN0IjogIl4yOS43\nLjAiLAogICAgInR5cGVzY3JpcHQiOiAiXjUuNC4wIiwKICAgICJ0YWlsd2luZGNzcyI6ICJeMy40\nLjAiCiAgfQp9\n",
+  "encoding": "base64",
+  "type": "file"
+ },
+ "/repos/ana-rojas-demo/habit-tracker/git/trees/main?recursive=1": {
+  "tree": [
+   {
+    "path": "package.json",
+    "type": "blob"
+   },
+   {
+    "path": "src/App.tsx",
+    "type": "blob"
+   },
+   {
+    "path": "src/App.test.tsx",
+    "type": "blob"
+   },
+   {
+    "path": "src/habits.ts",
+    "type": "blob"
+   },
+   {
+    "path": "src/habits.test.ts",
+    "type": "blob"
+   },
+   {
+    "path": "next.config.mjs",
+    "type": "blob"
+   },
+   {
+    "path": ".github/workflows/ci.yml",
+    "type": "blob"
+   }
+  ],
+  "truncated": false
+ },
+ "/repos/ana-rojas-demo/habit-tracker/languages": {
+  "CSS": 6000,
+  "TypeScript": 42000
+ },
+ "/repos/ana-rojas-demo/portfolio-site/commits?author=ana-rojas-demo&per_page=30": [
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-06-10T00:00:00Z"
+    },
+    "message": "feat: add projects section"
+   }
+  },
+  {
+   "commit": {
+    "committer": {
+     "date": "2026-05-31T00:00:00Z"
+    },
+    "message": "fix: mobile menu overlap"
+   }
+  }
+ ],
+ "/repos/ana-rojas-demo/portfolio-site/contents/package.json": {
+  "content": "ewogICJkZXZEZXBlbmRlbmNpZXMiOiB7CiAgICAidml0ZSI6ICJeNS4yLjAiCiAgfQp9\n",
+  "encoding": "base64",
+  "type": "file"
+ },
+ "/repos/ana-rojas-demo/portfolio-site/git/trees/main?recursive=1": {
+  "tree": [
+   {
+    "path": "package.json",
+    "type": "blob"
+   },
+   {
+    "path": "index.html",
+    "type": "blob"
+   },
+   {
+    "path": "src/main.js",
+    "type": "blob"
+   },
+   {
+    "path": "vite.config.js",
+    "type": "blob"
+   }
+  ],
+  "truncated": false
+ },
+ "/repos/ana-rojas-demo/portfolio-site/languages": {
+  "CSS": 4000,
+  "HTML": 2000,
+  "JavaScript": 9000
+ },
+ "/users/ana-rojas-demo/repos?type=owner&sort=pushed&per_page=50": [
+  {
+   "created_at": "2023-03-01T00:00:00Z",
+   "default_branch": "main",
+   "fork": false,
+   "name": "habit-tracker",
+   "owner": {
+    "login": "ana-rojas-demo"
+   },
+   "private": false,
+   "pushed_at": "2026-11-28T00:00:00Z"
+  },
+  {
+   "created_at": "2022-05-10T00:00:00Z",
+   "default_branch": "main",
+   "fork": false,
+   "name": "expense-api",
+   "owner": {
+    "login": "ana-rojas-demo"
+   },
+   "private": false,
+   "pushed_at": "2026-11-20T00:00:00Z"
+  },
+  {
+   "created_at": "2026-10-15T00:00:00Z",
+   "default_branch": "main",
+   "fork": false,
+   "name": "go-katas",
+   "owner": {
+    "login": "ana-rojas-demo"
+   },
+   "private": false,
+   "pushed_at": "2026-11-30T00:00:00Z"
+  },
+  {
+   "created_at": "2021-02-01T00:00:00Z",
+   "default_branch": "main",
+   "fork": false,
+   "name": "portfolio-site",
+   "owner": {
+    "login": "ana-rojas-demo"
+   },
+   "private": false,
+   "pushed_at": "2026-06-10T00:00:00Z"
+  },
+  {
+   "created_at": "2022-01-01T00:00:00Z",
+   "default_branch": "main",
+   "fork": true,
+   "name": "awesome-frontend",
+   "owner": {
+    "login": "ana-rojas-demo"
+   },
+   "private": false,
+   "pushed_at": "2026-12-01T00:00:00Z"
+  }
+ ]
+}
