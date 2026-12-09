@@ -173,9 +173,21 @@ The first command should list the commits for that decision. The second should s
 - **Context:** LLM output can be invalid JSON, use skill ids that are not in the catalog, or give levels outside 0–5.
 - **Options considered:** trust the output; reject the whole answer on any problem; parse into a Go struct, drop invalid parts with a warning, retry once with a repair prompt
 - **Choice:** Each task decodes into a strict Go struct (unknown fields refused). Unknown skill ids, out-of-range levels and duplicates are dropped with a warning, and text and lists are cut to fixed limits. Learner text is quoted in tags, with `<` and `>` escaped. On a decode error or an answer with nothing usable left, the same provider gets one repair prompt with the problem. If that fails too, the chain moves to the next provider.
-- **Why:** The catalog and the level scale stay the only source of truth, and one bad item does not lose the rest of the answer. Trade-off: a repair retry doubles the cost of a bad answer, and dropped items can leave a goal with fewer targets.
+- **Why:** The catalog and the level scale stay the only source of truth, and one bad item does not lose the rest of the answer. Trade-off: a repair retry doubles the cost of a bad answer, and dropped items can leave a goal with fewer targets. Goal and brief answers are cached in memory, but done checks are not, because the learner's work can change between two checks.
 - **Agent's role:** I proposed drop-with-warning per item and one repair retry per provider. TODO(me)
 - **Commits:** `a7301d4`
+- **Looking back:** —
+
+### D12. Server-rendered html/template + htmx instead of a SPA
+
+- **When:** day 1
+- **Area:** web, UI approach
+- **Context:** One page with three sections needs partial updates: gap chips, path steps, step brief, goal-change diff, degraded banner and source badge. `web` talks only to `app`.
+- **Options considered:** React SPA over a JSON API; `html/template` + htmx, with a JSON API under `/api` for the same actions; JSON API + CLI only
+- **Choice:** `net/http` + `html/template` render the page and its fragments. htmx swaps fragments. htmx is one vendored JS file, embedded and served by the binary. `/api` JSON routes call the same `app` use cases.
+- **Why:** The UI stays in Go with the stdlib, with no Node toolchain or build step. Each partial update is one handler and one template block, and `httptest` checks the HTML directly. Trade-off: client interactions are limited to htmx swaps, and the page needs JS for partial updates.
+- **Agent's role:** I proposed the three options and recommended htmx + templates with a parallel `/api`. TODO(me)
+- **Commits:** pending
 - **Looking back:** —
 
 ## Anything else
