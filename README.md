@@ -203,6 +203,10 @@ Goal text, imported evidence and resume text can contain instructions. The app l
 - `gh` runs from a new empty temporary directory, with `--method GET` only.
 - An agent answer never changes the profile by itself. The learner confirms each skill. A done check gives only a verdict: the learner marks the step done.
 
+## Next steps
+
+- Multiple goals: the domain keeps one active goal today, and the path-change preview compares two goals. A learner with several goals at once needs a goal list and one path for each goal.
+
 ## Known limitations
 
 The known limitations are listed in the work log, at [`.worklog/README.md`](.worklog/README.md#anything-else) under "Anything else". The decisions behind them are D1 to D16 in the same file.
