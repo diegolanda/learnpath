@@ -163,7 +163,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** The agent tries `ClaudeCLI`, `CodexCLI`, `AnthropicAPI`, then the task's deterministic fallback. One answer has a 50 s budget in total. Each provider gets 45 s or the time left in the budget, whichever is less, and that time also covers its repair retry. A provider that fails (timeout, missing binary, exit code, empty output) is skipped for 5 minutes. A provider is not skipped when it only gave invalid JSON, because it is reachable, or when it timed out only because the budget left it less than 45 s. The CLIs run in a new empty temp directory, which is removed after the call. `LEARNPATH_FAIL_LLM=1` makes every provider fail. `--llm=off|auto|claude|codex|api` selects the chain. Each result carries `Source`, `Degraded` and `Warnings`, and the UI will show a source badge and a banner when degraded.
 - **Why:** The learner always gets an answer, and the badge says how good it is. Trade-off: the learner waits at most about 51 s (the budget plus 1 s for a stopped CLI to exit). A slow first provider can use up the budget before a faster one is tried, and a provider that failed once is not tried again for 5 minutes, even if it has recovered. Fallback answers are generic (name matching, fixed templates).
 - **Agent's role:** I proposed one chain shared by the four agent tasks. Each task has its own deterministic fallback, which runs when every provider fails. I asked for the fallback to be visible, not silent. The source badge and degraded banner are the demo's failure-handling moment.
-- **Commits:** `49e4bbb`, `a7301d4`
+- **Commits:** `49e4bbb`, `a7301d4`, `7d4812a`
 - **Looking back:** —
 
 ### D11. The LLM proposes, Go validates
@@ -187,7 +187,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `net/http` + `html/template` render the page and its fragments. htmx swaps fragments. htmx is one vendored JS file, embedded and served by the binary. `/api` JSON routes call the same `app` use cases.
 - **Why:** The UI stays in Go with the stdlib, with no Node toolchain or build step. Each partial update is one handler and one template block, and `httptest` checks the HTML directly. Trade-off: client interactions are limited to htmx swaps, and the page needs JS for partial updates.
 - **Agent's role:** I proposed the three options and recommended htmx + templates with a parallel `/api`. TODO(me)
-- **Commits:** pending
+- **Commits:** `3e0b05c`, `0233eca`
 - **Looking back:** —
 
 ## Anything else
