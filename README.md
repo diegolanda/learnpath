@@ -146,6 +146,7 @@ These checks run without the agent's judgment.
 |---|---|
 | git pre-commit (`.githooks/pre-commit`) | Refuses sensitive files and lines that look like secrets. Runs `gofmt`, `go vet`, `tools/lint`, `go test ./...` and the work-log check. |
 | git commit-msg (`.githooks/commit-msg`) | Each `Decision: Dn` trailer must name a decision in the staged work log. A new decision committed with code needs its trailer. |
+| GitHub Actions, every push (`.github/workflows/ci.yml`) | `gofmt -l`, `go vet`, `tools/lint` and `go test -race ./...` |
 | Claude Code session start | Sets `core.hooksPath=.githooks` and lists the gates. |
 | Claude Code, before each Bash command | Blocks `--no-verify`, `--amend`, force-push, rebase, `reset --hard`, hook changes and reading `.env`. |
 | Claude Code, after each Go edit | Runs `gofmt -w` and returns the lint findings for that file. |

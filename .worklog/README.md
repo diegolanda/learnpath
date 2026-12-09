@@ -39,7 +39,7 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) |     |
 | Coding agent(s) and model(s)    |     |
 | LLM used in the agent feature   |     |
-| Extensions built, if any        |     |
+| Extensions built, if any        | GitHub Actions CI on every push (D17) |
 
 
 ## Decisions
@@ -236,6 +236,18 @@ The first command should list the commits for that decision. The second should s
 - **Why:** No new dependency and no external binary, so the import works on every machine. A learner can export any resume to text. Trade-off: the learner must convert a PDF first, and Markdown marks are not parsed, only split off words.
 - **Agent's role:** I moved the name matcher into `skills` so that the resume and the goal fallback cannot drift apart, and I dropped the rules-only style for a resume, because a resume without the agent says nothing about how the learner works. TODO(me)
 - **Commits:** `c1ba75a`, `0e108c0`, `adbbdf1`
+- **Looking back:** —
+
+### D17. Run the same gates in GitHub Actions on every push
+
+- **When:** day 1
+- **Area:** CI, gates
+- **Context:** The git hooks and Claude Code hooks run only on a machine where they are turned on. A fresh clone has no git hooks until the learner points git at `.githooks`, so a push can skip every gate.
+- **Options considered:** rely on the local git hooks only; GitHub Actions that run the pre-commit script; GitHub Actions with the gate commands written out in the workflow
+- **Choice:** `.github/workflows/ci.yml` runs on every push, on `ubuntu-latest`, with the Go version from `go.mod`. It fails when `gofmt -l .` prints a file. Then it runs `go vet ./...`, `go run ./tools/lint` and `go test -race ./...`.
+- **Why:** The server checks every pushed commit the same way, whatever the local setup. The race detector covers the shared state in the web server and the agent breaker, which the local gates do not check. Trade-off: the secrets scan and the work-log check stay local only, and the gate commands are listed in two places, the hook and the workflow.
+- **Agent's role:** I listed the options and chose to write the commands out, because the pre-commit script reads the staged files, and CI has no staged files. TODO(me)
+- **Commits:** pending
 - **Looking back:** —
 
 ## Anything else
