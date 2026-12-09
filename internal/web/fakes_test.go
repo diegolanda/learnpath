@@ -1,8 +1,10 @@
 package web_test
 
 import (
+	"bytes"
 	"context"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -11,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/diegolanda/learnpath/internal/app"
+	"github.com/diegolanda/learnpath/internal/evidence"
 	"github.com/diegolanda/learnpath/internal/path"
 	"github.com/diegolanda/learnpath/internal/profile"
 	"github.com/diegolanda/learnpath/internal/skills"
@@ -80,6 +83,7 @@ type fakeAgent struct {
 	goals   map[string][]profile.Target
 	brief   app.Brief
 	check   app.DoneCheck
+	style   profile.WorkingStyle
 }
 
 func (a *fakeAgent) ResolveGoal(_ context.Context, _ profile.GoalKind, text string) (app.GoalProposal, error) {
@@ -91,7 +95,33 @@ func (a *fakeAgent) ResolveGoal(_ context.Context, _ profile.GoalKind, text stri
 }
 
 func (a *fakeAgent) Assess(context.Context, app.Signals) (app.Assessment, error) {
-	return app.Assessment{Outcome: a.outcome}, nil
+	outcome := a.outcome
+	outcome.Warnings = append([]string{"dropped unknown skill id 9999"}, outcome.Warnings...)
+	return app.Assessment{Style: a.style, Outcome: outcome}, nil
+}
+
+type fakeGitHub struct {
+	signals app.Signals
+	err     error
+}
+
+func (f *fakeGitHub) Fetch(context.Context, string) (app.Signals, error) {
+	return f.signals, f.err
+}
+
+type fakeLinkedIn struct {
+	signals app.Signals
+	err     error
+	read    []string
+}
+
+func (f *fakeLinkedIn) Read(_ context.Context, archive io.ReaderAt, size int64) (app.Signals, error) {
+	data := make([]byte, size)
+	if _, err := archive.ReadAt(data, 0); err != nil && err != io.EOF {
+		return app.Signals{}, err
+	}
+	f.read = append(f.read, string(data))
+	return f.signals, f.err
 }
 
 func (a *fakeAgent) StepBrief(context.Context, path.Step, profile.Profile, profile.WorkingStyle) (app.Brief, error) {
@@ -107,11 +137,13 @@ func (a *fakeAgent) CheckDone(context.Context, path.Step, string) (app.DoneCheck
 }
 
 type site struct {
-	t       *testing.T
-	graph   *skills.Graph
-	handler http.Handler
-	agent   *fakeAgent
-	store   *memoryStore
+	t        *testing.T
+	graph    *skills.Graph
+	handler  http.Handler
+	agent    *fakeAgent
+	store    *memoryStore
+	github   *fakeGitHub
+	linkedin *fakeLinkedIn
 }
 
 func newSite(t *testing.T, degraded bool) site {
@@ -132,10 +164,18 @@ func newSite(t *testing.T, degraded bool) site {
 			pythonGoal:  {profile.TargetAtDefaultLevel(s.id("Python")), profile.TargetAtDefaultLevel(s.id("REST API"))},
 		},
 		brief: app.Brief{Learn: []string{"net/http routing"}, Practice: "Ship a bookmarks API with httptest", DoneWhen: "CRUD endpoints pass tests"},
+		style: profile.WorkingStyle{LearnsBy: profile.LearnByBuilding, TestsFirst: true, SmallSteps: true, Summary: "Builds small projects and tests them."},
 	}
+	s.github = &fakeGitHub{signals: app.Signals{Repos: 4, Warnings: []string{"empty-repo: the repo is empty."}, Items: []evidence.Item{
+		{Source: evidence.SourceGitHub, SkillID: s.id("Golang"), Level: profile.LevelGuided, Years: 1, Note: "Used in 1 of 4 public repos: go-katas"},
+		{Source: evidence.SourceGitHub, SkillID: s.id("React.js"), Level: profile.LevelIndependent, Years: 3, Note: "Used in 3 of 4 public repos: habit-tracker"},
+	}}}
+	s.linkedin = &fakeLinkedIn{signals: app.Signals{Positions: 3, Items: []evidence.Item{
+		{Source: evidence.SourceLinkedIn, SkillID: s.id("GraphQL"), Level: profile.LevelGuided, Years: 2.5, Note: "Listed in Skills.csv, mentioned in 1 position: Full Stack Developer"},
+	}}}
 	s.store = &memoryStore{profiles: map[string]profile.Profile{}}
-	svc := app.NewService(graph, s.store, s.agent, app.Sources{})
-	server, err := web.New(web.Config{App: svc, Graph: graph, ProfileID: learnerID, ProfileLabel: "invented demo profile", Providers: []string{"claude"}})
+	svc := app.NewService(graph, s.store, s.agent, app.Sources{GitHub: s.github, LinkedIn: s.linkedin})
+	server, err := web.New(web.Config{App: svc, Graph: graph, ProfileID: learnerID, ProfileLabel: "invented demo profile", Providers: []string{"claude"}, GitHubUser: "ana-rojas-demo", GitHubVia: "demo data", DemoLinkedIn: []byte("invented demo export")})
 	if err != nil {
 		t.Fatalf("new server: %v", err)
 	}
@@ -183,6 +223,26 @@ func (s site) post(target string, form url.Values) response {
 	s.t.Helper()
 	req := httptest.NewRequest(http.MethodPost, target, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("HX-Request", "true")
+	return s.do(req)
+}
+
+func (s site) upload(target, field, filename, content string) response {
+	s.t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	part, err := mw.CreateFormFile(field, filename)
+	if err != nil {
+		s.t.Fatalf("multipart: %v", err)
+	}
+	if _, err := part.Write([]byte(content)); err != nil {
+		s.t.Fatalf("multipart: %v", err)
+	}
+	if err := mw.Close(); err != nil {
+		s.t.Fatalf("multipart: %v", err)
+	}
+	req := httptest.NewRequest(http.MethodPost, target, &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
 	req.Header.Set("HX-Request", "true")
 	return s.do(req)
 }

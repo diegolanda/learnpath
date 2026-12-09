@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -99,6 +100,32 @@ func TestLearnerStartsTheDemo(t *testing.T) {
 				typescript := typescriptYears(t)
 				for _, want := range []string{"invented demo profile", typescript, "LLM: claude · not used yet"} {
 					if !strings.Contains(page, want) {
+						t.Fatalf("page does not contain %q", want)
+					}
+				}
+			})
+		})
+
+		t.Run("when the learner imports the demo GitHub user", func(t *testing.T) {
+			t.Run("then the canned repos give a proposal without the network, marked as rule-based", func(t *testing.T) {
+				// arrange
+				s := start(t, args(t), failEnv)
+				form := url.Values{"username": {"ana-rojas-demo"}}
+
+				// act
+				res, err := http.PostForm("http://"+s.addr+"/import/github", form)
+
+				// assert
+				if err != nil {
+					t.Fatalf("post: %v", err)
+				}
+				defer res.Body.Close()
+				body, err := io.ReadAll(res.Body)
+				if err != nil {
+					t.Fatalf("read: %v", err)
+				}
+				for _, want := range []string{"Import from GitHub · ana-rojas-demo", "4 repos read · levels from rules", "via demo data", "Keep this working style:"} {
+					if !strings.Contains(string(body), want) {
 						t.Fatalf("page does not contain %q", want)
 					}
 				}

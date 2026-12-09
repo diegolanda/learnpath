@@ -153,6 +153,30 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .btn:focus-vi
 .diff-dropped .diff-label { color: var(--bad-ink); }
 .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 
+.import-form { flex-direction: column; align-items: stretch; border-style: solid; }
+.import-head { display: flex; flex-direction: column; }
+.proposal { border: 2px solid var(--accent); flex: 1 1 100%; min-width: 0; }
+.proposal-table th[scope="row"] { white-space: nowrap; }
+.proposal-table .notes { width: 55%; }
+.proposal h3 { font-size: 15px; font-weight: 600; }
+.proposal form { display: flex; flex-direction: column; gap: 12px; }
+.proposal-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.proposal-table th, .proposal-table td { text-align: left; vertical-align: top; padding: 8px 6px; border-top: 1px solid var(--line-soft); font-weight: normal; }
+.proposal-table thead th { border-top: 0; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.proposal-table select { max-width: 260px; }
+.proposal-table .note { margin-top: 2px; }
+.row-conflict { background: var(--warn-bg); }
+.conflict { color: var(--warn-ink); margin-top: 4px; }
+.source-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.source-chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--gray-bg); color: var(--gray-ink); white-space: nowrap; }
+.source-GitHub { background: var(--ink); color: #FFFFFF; }
+.source-Agent { background: var(--ready-bg); color: var(--ready-ink); }
+.style-accept { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; padding: 10px 12px; background: var(--bg); border-radius: 8px; }
+.style-accept input { min-height: 0; margin-top: 3px; }
+.style-card { border-left: 4px solid var(--accent); }
+.style-facts { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.style-facts .muted { display: inline-block; width: 72px; font-size: 12px; }
+
 @media (max-width: 640px) {
   .top, .banner { padding-left: 16px; padding-right: 16px; }
   .board { padding: 20px 16px 40px; }

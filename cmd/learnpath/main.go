@@ -16,6 +16,8 @@ import (
 
 	"github.com/diegolanda/learnpath/internal/agent"
 	"github.com/diegolanda/learnpath/internal/app"
+	"github.com/diegolanda/learnpath/internal/ingest/github"
+	"github.com/diegolanda/learnpath/internal/ingest/linkedin"
 	"github.com/diegolanda/learnpath/internal/skills"
 	"github.com/diegolanda/learnpath/internal/store"
 	"github.com/diegolanda/learnpath/internal/web"
@@ -33,6 +35,8 @@ type options struct {
 	data string
 	llm  agent.Mode
 	demo bool
+
+	githubPrivate bool
 }
 
 func main() {
@@ -74,7 +78,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		BaseContext:       func(net.Listener) context.Context { return requests },
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      agent.DefaultBudget + 25*time.Second,
+		WriteTimeout:      agent.DefaultBudget + github.ImportBudget + 25*time.Second,
 		IdleTimeout:       2 * time.Minute,
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelWarn),
 	}
@@ -95,6 +99,7 @@ func parseOptions(args []string, stderr io.Writer) (options, error) {
 	fs.StringVar(&opts.data, "data", "data/profiles.json", "JSON file that stores profiles")
 	fs.StringVar(&llm, "llm", string(agent.ModeAuto), "LLM providers: off, auto, claude, codex or api")
 	fs.BoolVar(&opts.demo, "demo", false, "start with an invented demo profile, reset on every start")
+	fs.BoolVar(&opts.githubPrivate, "github-private", false, "also read private GitHub repos (needs gh signed in as that user); they can hold client code")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return options{}, err
@@ -135,14 +140,55 @@ func build(ctx context.Context, opts options, getenv func(string) string, logger
 	}
 	logger.Info("LLM providers", "mode", opts.llm, "providers", names, "forced_failure", setup.ForceFail)
 	learner := agent.New(graph, agent.Config{Providers: providers, Logger: logger})
+	source, err := githubSource(ctx, opts, graph, logger)
+	if err != nil {
+		return nil, err
+	}
+	var demoExport []byte
+	if opts.demo {
+		if demoExport, err = linkedin.DemoExport(); err != nil {
+			return nil, err
+		}
+	}
+	sources := app.Sources{GitHub: source.importer, LinkedIn: linkedin.NewReader(graph, time.Now)}
 	return web.New(web.Config{
-		App:          app.NewService(graph, profiles, learner, app.Sources{}),
+		App:          app.NewService(graph, profiles, learner, sources),
+		DemoLinkedIn: demoExport,
 		Graph:        graph,
 		ProfileID:    profileID,
 		ProfileLabel: label,
 		Providers:    names,
+		GitHubUser:   source.user,
+		GitHubVia:    source.via,
 		Logger:       logger,
 	})
+}
+
+type githubSetup struct {
+	importer *github.Importer
+	user     string
+	via      string
+}
+
+func githubSource(ctx context.Context, opts options, graph *skills.Graph, logger *slog.Logger) (githubSetup, error) {
+	var client github.Client
+	setup := githubSetup{}
+	if opts.demo {
+		demo, err := github.NewDemoClient()
+		if err != nil {
+			return githubSetup{}, err
+		}
+		client, setup.user = demo, github.DemoUsername
+	} else {
+		client = github.Choose(ctx, github.GHClient{})
+	}
+	importer, err := github.NewImporter(client, graph, github.Options{Private: opts.githubPrivate})
+	if err != nil {
+		return githubSetup{}, fmt.Errorf("set up GitHub import: %w", err)
+	}
+	setup.importer, setup.via = importer, client.Name()
+	logger.Info("GitHub import", "via", setup.via, "private_repos", opts.githubPrivate)
+	return setup, nil
 }
 
 func serve(ctx context.Context, server *http.Server, listener net.Listener, logger *slog.Logger) error {

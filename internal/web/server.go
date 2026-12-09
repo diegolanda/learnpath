@@ -5,6 +5,7 @@ import (
 	"embed"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -43,6 +44,9 @@ type UseCases interface {
 	UnmarkDone(ctx context.Context, id string, skillID skills.ID) (profile.Profile, error)
 	StepBrief(ctx context.Context, id string, skillID skills.ID) (app.Brief, error)
 	CheckDone(ctx context.Context, id string, skillID skills.ID, evidenceText string) (app.DoneCheck, error)
+	ImportGitHub(ctx context.Context, username string) (app.Import, error)
+	AcceptImport(ctx context.Context, id string, accepted app.Accepted) (profile.Profile, error)
+	ImportLinkedIn(ctx context.Context, archive io.ReaderAt, size int64) (app.Import, error)
 }
 
 type Config struct {
@@ -51,6 +55,9 @@ type Config struct {
 	ProfileID    string
 	ProfileLabel string
 	Providers    []string
+	GitHubUser   string
+	GitHubVia    string
+	DemoLinkedIn []byte
 	Logger       *slog.Logger
 }
 
@@ -59,6 +66,9 @@ type Server struct {
 	graph        *skills.Graph
 	profileID    string
 	profileLabel string
+	githubUser   string
+	githubVia    string
+	demoLinkedIn []byte
 	log          *slog.Logger
 	pages        *template.Template
 	mux          *http.ServeMux
@@ -68,6 +78,8 @@ type Server struct {
 	proposal    *app.GoalProposal
 	pending     *app.GoalProposal
 	pendingGoal string
+	imported    *app.Import
+	importSeq   uint64
 }
 
 type llmStatus struct {
@@ -91,6 +103,9 @@ func New(cfg Config) (*Server, error) {
 		graph:        cfg.Graph,
 		profileID:    cfg.ProfileID,
 		profileLabel: cfg.ProfileLabel,
+		githubUser:   cfg.GitHubUser,
+		githubVia:    cfg.GitHubVia,
+		demoLinkedIn: cfg.DemoLinkedIn,
 		log:          logger,
 		pages:        pages,
 		mux:          http.NewServeMux(),
@@ -165,6 +180,11 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /steps/{skill}/undo", s.unmarkDoneForm)
 	s.mux.HandleFunc("GET /steps/{skill}/brief", s.briefFragment)
 	s.mux.HandleFunc("POST /steps/{skill}/check", s.checkForm)
+	s.mux.HandleFunc("POST /import/github", s.importGitHubForm)
+	s.mux.HandleFunc("POST /import/accept", s.acceptImportForm)
+	s.mux.HandleFunc("POST /import/cancel", s.cancelImport)
+	s.mux.HandleFunc("POST /import/linkedin", s.importLinkedInForm)
+	s.mux.HandleFunc("POST /import/linkedin/demo", s.importDemoLinkedIn)
 	s.apiRoutes()
 }
 

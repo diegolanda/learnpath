@@ -120,6 +120,8 @@ type boardView struct {
 	Progress     progressView
 	Steps        []stepView
 	Change       *changeView
+	Import       importView
+	Style        *styleView
 }
 
 type hiddenTarget struct {
@@ -215,6 +217,8 @@ func (s *Server) board(ctx context.Context) (boardView, error) {
 		Known:        s.known(p),
 		Progress:     s.progress(plan),
 		Steps:        s.steps(plan, p),
+		Import:       s.importView(p),
+		Style:        styleOf(p.Style),
 	}, nil
 }
 

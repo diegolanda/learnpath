@@ -21,7 +21,7 @@ const (
 	commitsPerRepo = 30
 	listPageSize   = 50
 	parallelReads  = 4
-	importTimeout  = 90 * time.Second
+	ImportBudget   = 40 * time.Second
 )
 
 var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?$`)
@@ -48,7 +48,7 @@ func (im *Importer) Fetch(ctx context.Context, username string) (app.Signals, er
 	if !usernamePattern.MatchString(username) {
 		return app.Signals{}, fmt.Errorf("%q: %w", username, app.ErrInvalidGitHubUsername)
 	}
-	ctx, cancel := context.WithTimeout(ctx, importTimeout)
+	ctx, cancel := context.WithTimeout(ctx, ImportBudget)
 	defer cancel()
 	repos, warnings, err := im.listRepos(ctx, username)
 	if err != nil {

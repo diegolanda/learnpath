@@ -39,16 +39,42 @@
 {{define "board"}}<main id="board" class="board">
 {{with .Notice}}{{if .Text}}<p class="notice {{if .Error}}notice-error{{else}}notice-info{{end}}" role="{{if .Error}}alert{{else}}status{{end}}">{{.Text}}</p>{{end}}{{end}}
 <datalist id="catalog">{{range .Catalog}}<option value="{{.}}"></option>{{end}}</datalist>
+{{with .Import.Pending}}{{template "proposal" .}}{{end}}
 
 <section aria-labelledby="profile-h" class="col col-profile">
 <div class="section-title"><span class="num">01</span><h2 id="profile-h">Skill profile</h2></div>
 
 <div class="card">
 <h3 class="caps">Import evidence</h3>
-<div class="import-row"><div><div class="strong">LinkedIn data export</div><div class="small muted">Skills.csv, Positions.csv from your own export ZIP</div></div><span class="tag">Next stage</span></div>
-<div class="import-row"><div><div class="strong">Resume</div><div class="small muted">PDF, Markdown or text</div></div><span class="tag">Next stage</span></div>
-<div class="import-row"><div><div class="strong">GitHub · read-only</div><div class="small muted">Languages, manifests, tests and commit style</div></div><span class="tag">Next stage</span></div>
+<form class="import-row import-form" method="post" action="/import/linkedin" enctype="multipart/form-data" hx-post="/import/linkedin" hx-encoding="multipart/form-data" hx-disabled-elt="find .btn-primary, find .btn-demo">
+<div class="import-head"><div class="strong">LinkedIn data export</div><div class="small muted">Skills.csv and Positions.csv from the ZIP that LinkedIn emails you. The file is read once and not kept.</div></div>
+<div class="skill-controls">
+<label class="sr-only" for="linkedin-export">LinkedIn export ZIP</label>
+<input id="linkedin-export" name="export" type="file" accept=".zip,application/zip" required>
+<button type="submit" class="btn btn-primary">Import</button>
 </div>
+{{if .Import.DemoLinkedIn}}<button type="submit" class="btn btn-demo" formaction="/import/linkedin/demo" hx-post="/import/linkedin/demo" hx-encoding="application/x-www-form-urlencoded" formenctype="application/x-www-form-urlencoded" formnovalidate>Use the invented demo export</button>{{end}}
+</form>
+<div class="import-row"><div><div class="strong">Resume</div><div class="small muted">PDF, Markdown or text</div></div><span class="tag">Next stage</span></div>
+<form class="import-row import-form" method="post" action="/import/github" hx-post="/import/github" hx-disabled-elt="find button">
+<div class="import-head"><div class="strong">GitHub · read-only</div><div class="small muted">Languages, manifests, tests and commit style{{with .Import.Via}} · via {{.}}{{end}}</div></div>
+<div class="skill-controls">
+<label class="sr-only" for="github-user">GitHub username</label>
+<input id="github-user" name="username" required maxlength="39" autocomplete="off" spellcheck="false" placeholder="GitHub username" value="{{.Import.Username}}">
+<button type="submit" class="btn btn-primary">Import<span class="busy"> · reading repos…</span></button>
+</div>
+</form>
+</div>
+
+{{with .Style}}<div class="card style-card">
+<div class="row-between"><h3 class="caps">How you work</h3><span class="small muted">Step briefs use this</span></div>
+<p class="strong">{{.Summary}}</p>
+<ul class="style-facts">
+<li><span class="muted">Learning</span> {{.LearnsBy}}</li>
+<li><span class="muted">Tests</span> {{if .TestsFirst}}Writes tests as a habit{{else}}Few tests so far{{end}}</li>
+<li><span class="muted">Pace</span> {{if .SmallSteps}}Ships in small, frequent commits{{else}}Ships in larger batches{{end}}</li>
+</ul>
+</div>{{end}}
 
 <div class="card">
 <h3 class="caps">Your skills</h3>
@@ -215,4 +241,35 @@
 {{if .Missing}}<ul>{{range .Missing}}<li>{{.}}</li>{{end}}</ul>{{end}}
 {{if .Done}}<button type="submit" class="btn btn-primary confirm" formaction="/steps/{{.ID}}/done" hx-post="/steps/{{.ID}}/done" hx-target="#board" hx-swap="outerHTML" formnovalidate>Confirm done</button>{{end}}
 {{end}}
+</div>{{end}}
+
+
+{{define "proposal"}}<div class="card proposal" id="import-proposal">
+<div class="row-between">
+<h3>{{.Title}}</h3>
+<span class="mono small muted">{{.Meta}}</span>
+</div>
+<p class="small muted">Nothing is saved until you choose. Rows that would lower a level you already have start unticked. Tick a row to save it, and change its level and years if they are wrong.</p>
+{{if .Warnings}}<div class="warnings" role="status"><ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+<form method="post" action="/import/accept" hx-post="/import/accept" hx-disabled-elt="find .btn-primary">
+<input type="hidden" name="import" value="{{.Token}}">
+<table class="proposal-table">
+<thead><tr><th scope="col"><span class="sr-only">Accept</span></th><th scope="col">Skill</th><th scope="col">Sources</th><th scope="col">Evidence</th><th scope="col">Level</th><th scope="col">Years</th></tr></thead>
+<tbody>
+{{range .Rows}}<tr{{if .Conflict}} class="row-conflict"{{end}}>
+<td><input type="checkbox" id="accept-{{.ID}}" name="accept" value="{{.ID}}"{{if .Checked}} checked{{end}}></td>
+<th scope="row"><label for="accept-{{.ID}}" class="strong">{{.Name}}</label>{{if .Current}}<div class="small muted">you have level {{.Current}}</div>{{end}}</th>
+<td><span class="source-chips">{{range .Sources}}<span class="source-chip source-{{.}}">{{.}}</span>{{end}}</span></td>
+<td class="notes">{{range .Notes}}<div class="small muted note">{{.}}</div>{{end}}{{with .Conflict}}<div class="small conflict">{{.}}</div>{{end}}</td>
+<td><label class="sr-only" for="level-import-{{.ID}}">Level for {{.Name}}</label><select id="level-import-{{.ID}}" name="level-{{.ID}}">{{$level := .Level}}{{range $.Levels}}<option value="{{.Value}}"{{if eq .Value $level}} selected{{end}}>{{.Label}}</option>{{end}}</select></td>
+<td><label class="sr-only" for="years-import-{{.ID}}">Years with {{.Name}}</label><input id="years-import-{{.ID}}" name="years-{{.ID}}" type="number" min="0" step="0.5" value="{{.Years}}" class="years"></td>
+</tr>{{else}}<tr><td colspan="6" class="muted small">{{.Empty}}</td></tr>{{end}}
+</tbody>
+</table>
+{{with .Style}}<label class="style-accept"><input type="checkbox" name="style" value="keep" checked> <span><span class="strong">Keep this working style:</span> {{.Summary}}</span></label>{{end}}
+<div class="actions">
+<button type="submit" class="btn" formaction="/import/cancel" hx-post="/import/cancel" formnovalidate>Discard</button>
+<button type="submit" class="btn btn-primary">Save to profile</button>
+</div>
+</form>
 </div>{{end}}

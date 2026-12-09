@@ -25,6 +25,10 @@ type evidenceRequest struct {
 	Evidence string `json:"evidence"`
 }
 
+type importRequest struct {
+	Username string `json:"username"`
+}
+
 type apiError struct {
 	Error string `json:"error"`
 }
@@ -44,6 +48,8 @@ func (s *Server) apiRoutes() {
 	s.mux.HandleFunc("POST /api/steps/{skill}/undo", s.apiStep(s.app.UnmarkDone))
 	s.mux.HandleFunc("GET /api/steps/{skill}/brief", s.apiBrief)
 	s.mux.HandleFunc("POST /api/steps/{skill}/check", s.apiCheck)
+	s.mux.HandleFunc("POST /api/import/github", s.apiImportGitHub)
+	s.mux.HandleFunc("POST /api/import/accept", s.apiAcceptImport)
 }
 
 type overrideFunc = func(ctx context.Context, id string, skillID skills.ID) (profile.Profile, error)
@@ -192,4 +198,27 @@ func (s *Server) reply(w http.ResponseWriter, r *http.Request, body any, err err
 	if encodeErr := json.NewEncoder(w).Encode(body); encodeErr != nil {
 		s.log.ErrorContext(r.Context(), "encode response", "err", encodeErr)
 	}
+}
+
+func (s *Server) apiImportGitHub(w http.ResponseWriter, r *http.Request) {
+	var req importRequest
+	err := decode(w, r, &req)
+	var imported app.Import
+	if err == nil {
+		imported, err = s.app.ImportGitHub(r.Context(), req.Username)
+	}
+	if err == nil {
+		s.record(imported.Outcome)
+	}
+	s.reply(w, r, imported, err)
+}
+
+func (s *Server) apiAcceptImport(w http.ResponseWriter, r *http.Request) {
+	var accepted app.Accepted
+	err := decode(w, r, &accepted)
+	var p profile.Profile
+	if err == nil {
+		p, err = s.app.AcceptImport(r.Context(), s.profileID, accepted)
+	}
+	s.reply(w, r, p, err)
 }
