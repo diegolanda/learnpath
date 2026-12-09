@@ -190,6 +190,30 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `3e0b05c`, `0233eca`
 - **Looking back:** —
 
+### D13. GitHub read-only through the gh CLI, public REST as fallback
+
+- **When:** day 1
+- **Area:** ingest, GitHub, secrets
+- **Context:** GitHub evidence needs repo languages, manifests, test files and commit messages. The app must never keep a token, and GitHub limits unauthenticated calls to 60 an hour.
+- **Options considered:** OAuth app; personal access token in config; the learner's signed-in `gh` CLI, with the unauthenticated public REST API when `gh` is missing or signed out
+- **Choice:** `internal/ingest/github` reads through a small `Client` interface with one method, a GET of an API path. `GHClient` runs `gh api <path>` from a new empty temp directory. `RESTClient` calls `https://api.github.com` with no token. `GHClient` always passes `--method GET`. Without `gh` or its login (checked once at startup), the importer uses `RESTClient`. The importer reads only public repos, through `gh` too, unless the learner starts the server with `--github-private`. It reads the 10 most recently pushed non-fork repos, and private repos only from the signed-in user's own list. For each repo it reads the languages, the file tree (manifests, `Dockerfile`, `.github/workflows`, `*.tf`, test files), the learner's own last 30 commit messages, and the contents of `package.json` and `requirements.txt` when they exist. Skills come from fixed tables (language → skill, manifest → skill, npm package → skill such as `react` → React.js). With `--demo`, a canned GitHub answer for the demo learner replaces the network. `internal/ingest/github` may import `internal/profile`, so that evidence levels use the named scale.
+- **Why:** The `gh` login gives 5000 calls an hour, and the app never sees the token. Without `gh`, the import still works for public repos. Trade-off: one import costs 3 to 5 calls per repo (up to 51 in total), so the public API allows about one import an hour. Private repos are left out by default, because they can hold client code that would then show in the UI or the demo. A learner whose work is only in private repos must opt in with `--github-private`, and private repos show only through `gh`. The demo answer is fixed, so the demo does not show live GitHub calls. The mapping tables see only the skills that they list.
+- **Agent's role:** I listed the three options, checked that `gh api` takes `--method GET`, and proposed the call budget and the mapping tables. TODO(me)
+- **Commits:** pending
+- **Looking back:** —
+
+### D14. Store the working style on the profile, hold import proposals in memory
+
+- **When:** day 1
+- **Area:** data model, profile, ingest
+- **Context:** `app.StepBrief` sends an empty `WorkingStyle` because the profile does not store one. Imports give a proposal that the learner must confirm, and raw imports must never be stored.
+- **Options considered:** keep `WorkingStyle` in `app` and store it in a second store record; move `WorkingStyle` into `profile` and store it on `Profile`; recompute the style from GitHub on each brief
+- **Choice:** `WorkingStyle` and `LearningMode` move from `app` to `profile`, and `Profile` gets a `Style` field. `app.ImportGitHub(username)` returns an `Import`: the merged `evidence.Proposal`, the proposed style and the agent `Outcome`. Nothing is saved. `app.AcceptImport` checks each skill id against the catalog and saves only the skills and the style that the learner accepted. The web layer holds the pending import in memory, as it does for a pending goal change. The store file stays at version 2, because an old file without `style` loads as an empty style.
+- **Why:** The style is part of what the learner confirmed, so it belongs with the profile, and `StepBrief` can read it with no extra port. Trade-off: one more domain type, and a pending import is lost when the server restarts.
+- **Agent's role:** I found the empty style in `StepBrief` (listed as a known limitation) and proposed moving the type to the domain. TODO(me)
+- **Commits:** pending
+- **Looking back:** —
+
 ## Anything else
 
 Known limitations:
