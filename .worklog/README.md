@@ -247,7 +247,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `.github/workflows/ci.yml` runs on every push, on `ubuntu-latest`, with the Go version from `go.mod`. It fails when `gofmt -l .` prints a file. Then it runs `go vet ./...`, `go run ./tools/lint` and `go test -race ./...`.
 - **Why:** The server checks every pushed commit the same way, whatever the local setup. The race detector covers the shared state in the web server and the agent breaker, which the local gates do not check. Trade-off: the secrets scan and the work-log check stay local only, and the gate commands are listed in two places, the hook and the workflow.
 - **Agent's role:** I listed the options and chose to write the commands out, because the pre-commit script reads the staged files, and CI has no staged files. TODO(me)
-- **Commits:** pending
+- **Commits:** `2b48d3d`
 - **Looking back:** —
 
 ## Anything else
