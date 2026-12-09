@@ -197,4 +197,6 @@ Known limitations:
 - **Store, single process:** `JSONStore` locks with an in-process mutex. Two app processes on the same file can overwrite each other's changes (D5).
 - **Store, no directory fsync:** After the rename, the directory is not fsynced. A power cut right after a save can lose that save (D5).
 - **Step briefs, no working style yet:** `app.StepBrief` sends an empty `WorkingStyle`, because the profile does not store one. The import stage must keep the accepted style and pass it to the agent.
+- **Web, this computer only:** The server refuses requests whose host is not `localhost` or a loopback address, and refuses POSTs from other sites. Other devices cannot open it, even with `--addr 0.0.0.0:8080` (D12).
+- **Web, no failure switch in the page:** The mockup's "Simulate LLM failure" button is not built. `LEARNPATH_FAIL_LLM=1` or `--llm=off` forces the fallback (D12).
 - **Store, failed write not tested:** No test forces an I/O failure in the write path while a good file exists. The code removes the temp file and keeps the old file, but only a review confirms it (D5).

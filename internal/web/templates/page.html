@@ -1,0 +1,213 @@
+{{define "page"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"4..","swap":true,"error":false},{"code":"5..","swap":true,"error":true},{"code":"...","swap":false,"error":true}]}'>
+<title>learnpath</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+<noscript><style>.needs-js { display: none; }</style></noscript>
+</head>
+<body hx-target="#board" hx-swap="outerHTML">
+<header class="top">
+<div class="brand">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="20" r="3"/><circle cx="13" cy="9" r="3"/><circle cx="21" cy="17" r="3"/><path d="M7 18l4-7M15.5 11l4 4"/></svg>
+<h1>learnpath</h1>
+{{with .Label}}<span class="muted">{{.}}</span>{{end}}
+</div>
+{{template "badge" .Status}}
+</header>
+{{template "banner" .Status}}
+{{template "notice" .Notice}}
+{{template "board" .Board}}
+</body>
+</html>{{end}}
+
+{{define "badge"}}<span id="llm-badge" class="badge {{if .Degraded}}badge-degraded{{else}}badge-ok{{end}}"{{if .OOB}} hx-swap-oob="true"{{end}}><span aria-hidden="true" class="dot"></span>{{.Label}}</span>{{end}}
+
+{{define "banner"}}<div id="llm-banner"{{if .OOB}} hx-swap-oob="innerHTML"{{else}} role="status" aria-live="polite"{{end}}>{{if .Degraded}}<div class="banner"><strong>{{.Banner}}</strong></div>{{end}}</div>{{end}}
+
+{{define "notice"}}<div id="notice" role="alert">{{if .Text}}<p class="notice {{if .Error}}notice-error{{else}}notice-info{{end}}">{{.Text}}</p>{{end}}</div>{{end}}
+
+{{define "board-update"}}{{template "board" .Board}}{{template "badge" .Status}}{{template "banner" .Status}}{{end}}
+
+{{define "brief-update"}}{{template "brief" .Brief}}{{template "badge" .Status}}{{template "banner" .Status}}{{end}}
+
+{{define "verdict-update"}}{{template "verdict" .Verdict}}{{template "badge" .Status}}{{template "banner" .Status}}{{end}}
+
+{{define "board"}}<main id="board" class="board">
+{{with .Notice}}{{if .Text}}<p class="notice {{if .Error}}notice-error{{else}}notice-info{{end}}" role="{{if .Error}}alert{{else}}status{{end}}">{{.Text}}</p>{{end}}{{end}}
+<datalist id="catalog">{{range .Catalog}}<option value="{{.}}"></option>{{end}}</datalist>
+
+<section aria-labelledby="profile-h" class="col col-profile">
+<div class="section-title"><span class="num">01</span><h2 id="profile-h">Skill profile</h2></div>
+
+<div class="card">
+<h3 class="caps">Import evidence</h3>
+<div class="import-row"><div><div class="strong">LinkedIn data export</div><div class="small muted">Skills.csv, Positions.csv from your own export ZIP</div></div><span class="tag">Next stage</span></div>
+<div class="import-row"><div><div class="strong">Resume</div><div class="small muted">PDF, Markdown or text</div></div><span class="tag">Next stage</span></div>
+<div class="import-row"><div><div class="strong">GitHub · read-only</div><div class="small muted">Languages, manifests, tests and commit style</div></div><span class="tag">Next stage</span></div>
+</div>
+
+<div class="card">
+<h3 class="caps">Your skills</h3>
+{{$levels := .Levels}}
+{{range .Skills}}
+<form class="skill-row" method="post" action="/skills" hx-post="/skills" hx-disabled-elt="find button">
+<input type="hidden" name="name" value="{{.Name}}">
+<span class="strong skill-name">{{.Name}}</span>
+<span class="dots" role="img" aria-label="Level {{.Level}} of {{$.MaxLevel}}">{{range dots .Level}}<span aria-hidden="true" class="{{if .}}on{{else}}off{{end}}"></span>{{end}}</span>
+<label class="sr-only" for="level-{{.ID}}">Level for {{.Name}}</label>
+<select id="level-{{.ID}}" name="level">{{$current := .Level}}{{range $levels}}<option value="{{.Value}}"{{if eq .Value $current}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+<label class="sr-only" for="years-{{.ID}}">Years with {{.Name}}</label>
+<input id="years-{{.ID}}" name="years" type="number" min="0" step="0.5" value="{{.Years}}" class="years">
+<button type="submit" class="btn">Save</button>
+</form>
+{{else}}
+<p class="muted small">No skills yet. Add the skills you already have.</p>
+{{end}}
+<form class="skill-add" method="post" action="/skills" hx-post="/skills" hx-disabled-elt="find button">
+<label for="new-skill" class="label">Add a skill you have</label>
+<input id="new-skill" name="name" list="catalog" required placeholder="for example TypeScript">
+<label class="sr-only" for="new-level">Level</label>
+<select id="new-level" name="level">{{range $levels}}<option value="{{.Value}}"{{if eq .Value $.DefaultLevel}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+<label class="sr-only" for="new-years">Years</label>
+<input id="new-years" name="years" type="number" min="0" step="0.5" placeholder="years" class="years">
+<button type="submit" class="btn btn-primary">Add</button>
+</form>
+</div>
+</section>
+
+<div class="col col-main">
+<section aria-labelledby="goal-h" class="col">
+<div class="section-title"><span class="num">02</span><h2 id="goal-h">Goal and gap analysis</h2></div>
+
+<div class="card">
+<form class="goal-form" method="post" action="/goal" hx-post="/goal" hx-disabled-elt="find button">
+<div class="goal-text">
+<label for="goal" class="label">Your goal</label>
+<input id="goal" name="text" type="text" required value="{{.Goal.Text}}" placeholder="for example Backend engineer in Go building APIs">
+</div>
+<fieldset class="kinds"><legend class="sr-only">Goal kind</legend>
+{{range .Goal.Kinds}}<label class="kind"><input type="radio" name="kind" value="{{.Value}}"{{if .Checked}} checked{{end}}><span>{{.Label}}</span></label>{{end}}
+</fieldset>
+<button type="submit" class="btn btn-primary">Resolve goal<span class="busy"> · asking the agent…</span></button>
+</form>
+{{if .Goal.Has}}
+<div class="small muted">{{if .Goal.Source}}<span class="mono">resolved by: {{.Goal.Source}}</span>{{end}}</div>
+<ul class="targets">{{range .Goal.Targets}}<li><span class="strong">{{.Name}}</span> <span class="mono small muted">level {{.Level}}</span>{{if .Reason}} <span class="small muted">· {{.Reason}}</span>{{end}}</li>{{end}}</ul>
+{{end}}
+{{if .Goal.Warnings}}<div class="warnings" role="status">{{len .Goal.Warnings}} warning{{if gt (len .Goal.Warnings) 1}}s{{end}}:<ul>{{range .Goal.Warnings}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+</div>
+
+<div class="card">
+<div class="row-between">
+<h3 class="caps">Missing for this goal · {{len .Gap}} skill{{if ne (len .Gap) 1}}s{{end}}</h3>
+{{if .Known}}<span class="small muted">You already have: {{join .Known}}</span>{{end}}
+</div>
+<div class="chips">
+{{range .Gap}}<form class="chip" method="post" action="/gap/remove/{{.ID}}" hx-post="/gap/remove/{{.ID}}"><span>{{.Name}}</span> <span class="mono small muted">{{.Range}}</span>{{if .Added}} <span class="small muted">added</span>{{end}}<button type="submit" class="chip-x" aria-label="Remove {{.Name}} from the gap">×</button></form>{{else}}<p class="muted small">{{if $.Goal.Has}}Nothing is missing for this goal.{{else}}Set a goal to see what is missing.{{end}}</p>{{end}}
+{{range .Removed}}<form class="chip chip-removed" method="post" action="/gap/restore/{{.ID}}" hx-post="/gap/restore/{{.ID}}"><s>{{.Name}}</s><button type="submit" class="chip-x" aria-label="Put {{.Name}} back in the gap">↺</button></form>{{end}}
+</div>
+<form class="skill-add" method="post" action="/gap/add" hx-post="/gap/add">
+<label for="add-skill" class="label">Add a skill to learn</label>
+<input id="add-skill" name="name" list="catalog" required placeholder="Search the skill graph, for example GraphQL">
+<button type="submit" class="btn">Add</button>
+</form>
+{{if .Removed}}<p class="small muted">Removed skills stay out when the gap is computed again.</p>{{end}}
+</div>
+
+</section>
+
+<section aria-labelledby="path-h" class="col">
+<div class="section-title"><span class="num">03</span><h2 id="path-h">Learning path and progress</h2></div>
+
+<div class="progress">
+<div class="progress-bar-wrap">
+<div class="row-between small"><span>{{.Progress.DoneCount}} of {{.Progress.Total}} steps done</span><span class="mono">{{.Progress.Percent}}%</span></div>
+<div role="progressbar" aria-valuenow="{{.Progress.Percent}}" aria-valuemin="0" aria-valuemax="100" aria-label="Path progress" class="bar"><div style="width: {{.Progress.Percent}}%"></div></div>
+</div>
+<div class="stats">
+<div><div class="stat-label">Hours left</div><div class="stat">{{.Progress.HoursLeft}} h</div></div>
+<div><div class="stat-label">Next step</div><div class="stat">{{if .Progress.HasNext}}{{.Progress.Next}}{{else}}—{{end}}</div></div>
+</div>
+</div>
+
+{{with .Change}}{{template "change" .}}{{end}}
+
+<ol class="steps">
+{{range .Steps}}
+<li class="step">
+<div class="step-head">
+<span class="mono small muted order">{{.Order}}</span>
+<div class="step-name"><div><span class="strong">{{.Name}}</span> <span class="mono small muted">{{.Range}} · {{.Hours}} h</span></div><div class="small muted">{{.Why}}</div></div>
+{{if .Done}}<span class="pill pill-done">Done</span>{{else if .Ready}}<span class="pill pill-ready">Ready</span>{{else}}<span class="pill pill-blocked">Blocked by {{.BlockedBy}}</span>{{end}}
+{{if .Done}}
+<form method="post" action="/steps/{{.ID}}/undo" hx-post="/steps/{{.ID}}/undo"><button type="submit" class="btn">Undo<span class="sr-only"> {{.Name}}</span></button></form>
+{{else}}
+<button type="button" class="btn needs-js" hx-get="/steps/{{.ID}}/brief" hx-target="#brief-{{.ID}}" hx-swap="outerHTML" hx-disabled-elt="this">Brief<span class="sr-only"> for {{.Name}}</span><span class="busy"> · asking…</span></button>
+<form method="post" action="/steps/{{.ID}}/done" hx-post="/steps/{{.ID}}/done"><button type="submit" class="btn">Mark done<span class="sr-only"> {{.Name}}</span></button></form>
+{{end}}
+</div>
+<div id="brief-{{.ID}}"></div>
+</li>
+{{else}}
+<li class="muted small">The path appears when a goal has missing skills.</li>
+{{end}}
+</ol>
+</section>
+</div>
+</main>{{end}}
+
+{{define "change"}}<div class="card change" id="goal-change">
+<div class="row-between">
+<h3>If you change the goal to “{{.Text}}”</h3>
+<span class="mono small muted">{{.HoursBefore}} h left → {{.HoursAfter}} h left</span>
+</div>
+{{if .Source}}<div class="mono small muted">resolved by: {{.Source}}</div>{{end}}
+{{if .Warnings}}<div class="warnings" role="status"><ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+<div class="diff">
+<div class="diff-done"><div class="diff-label">Done, still counts</div><div>{{if .Carried}}{{join .Carried}}{{else}}—{{end}}</div></div>
+<div class="diff-kept"><div class="diff-label">Kept</div><div>{{if .Kept}}{{join .Kept}}{{else}}—{{end}}</div></div>
+<div class="diff-added"><div class="diff-label">Added</div><div>{{if .Added}}{{join .Added}}{{else}}—{{end}}</div></div>
+<div class="diff-dropped"><div class="diff-label">Dropped</div><div>{{if .Dropped}}{{join .Dropped}}{{else}}—{{end}}</div>{{if .Unused}}<div class="small">Done but no longer used: {{join .Unused}}</div>{{end}}</div>
+</div>
+<div class="actions">
+<form method="get" action="/goal/keep" hx-get="/goal/keep"><button type="submit" class="btn">Keep current goal</button></form>
+<form method="post" action="/goal/apply" hx-post="/goal/apply">
+<input type="hidden" name="kind" value="{{.Kind}}">
+<input type="hidden" name="text" value="{{.Text}}">
+{{range .Targets}}<input type="hidden" name="target" value="{{.ID}}:{{.Level}}">{{end}}
+<button type="submit" class="btn btn-primary">Apply new path</button>
+</form>
+</div>
+</div>{{end}}
+
+{{define "brief"}}<div id="brief-{{.ID}}" class="brief">
+{{if .Error}}<p class="notice notice-error" role="alert">{{.Error}}</p>{{else}}
+<div class="brief-text">
+<div class="mono small muted">{{if .Degraded}}generic brief · rules{{else}}brief by {{.Source}}{{end}}</div>
+<div><strong>Learn:</strong><ul>{{range .Learn}}<li>{{.}}</li>{{end}}</ul></div>
+<div><strong>Practice task:</strong> {{.Practice}}</div>
+<div><strong>Done when:</strong> {{.DoneWhen}}</div>
+</div>
+<form class="brief-check" method="post" action="/steps/{{.ID}}/check" hx-post="/steps/{{.ID}}/check" hx-target="#verdict-{{.ID}}" hx-swap="outerHTML" hx-disabled-elt="find button">
+<label for="evidence-{{.ID}}" class="label">I did this</label>
+<textarea id="evidence-{{.ID}}" name="evidence" rows="3" required placeholder="What did you build? Add a repo link if you have one."></textarea>
+<div class="actions-left">
+<button type="submit" class="btn btn-primary">Check with agent<span class="busy"> · checking…</span></button>
+<button type="submit" class="btn" formaction="/steps/{{.ID}}/done" hx-post="/steps/{{.ID}}/done" hx-target="#board" hx-swap="outerHTML" formnovalidate>Mark done myself</button>
+</div>
+<div id="verdict-{{.ID}}"></div>
+</form>
+{{end}}
+</div>{{end}}
+
+{{define "verdict"}}<div id="verdict-{{.ID}}" class="verdict" role="status">
+{{if .Error}}{{.Error}}{{else}}
+<div class="mono small muted">{{if .Degraded}}rule-based check{{else}}checked by {{.Source}}{{end}}</div>
+<div>{{if .Done}}Done.{{else}}Not done yet.{{end}} {{.Reason}}</div>
+{{if .Missing}}<ul>{{range .Missing}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{end}}
+</div>{{end}}
