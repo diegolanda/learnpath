@@ -73,8 +73,12 @@ func (a *Agent) assessPrompt(signals app.Signals) string {
 		CommitsPerWeek float64      `json:"commits_per_week"`
 		Notes          []string     `json:"notes"`
 	}{items, signals.Repos, signals.TestFileRatio, signals.CommitsPerWeek, signals.Notes}, "", "  ")
+	resume := ""
+	if strings.TrimSpace(signals.ResumeText) != "" {
+		resume = quoted("resume", signals.ResumeText)
+	}
 	return fmt.Sprintf(`You assess a software learner from evidence they imported (LinkedIn, resume, GitHub).
-%s
+%s%s
 %s
 %s
 1. For each catalog skill the evidence supports, propose a level and years of use, with a one-line reason.
@@ -85,7 +89,7 @@ func (a *Agent) assessPrompt(signals app.Signals) string {
    - small_steps: true when the learner ships in small, frequent commits
    - summary: one sentence
 Answer shape: {"skills":[{"skill_id":12,"level":3,"years":2,"reason":"one line"}],"style":{"learns_by":"build","tests_first":true,"small_steps":false,"summary":"one sentence"}}
-%s`, quoted("evidence", string(facts)), catalogText(a.graph), levelScale(), profile.LevelAware, replyRule)
+%s`, quoted("evidence", string(facts)), resume, catalogText(a.graph), levelScale(), profile.LevelAware, replyRule)
 }
 
 func (a *Agent) acceptAssessment(answer assessAnswer) (assessAnswer, []string, error) {

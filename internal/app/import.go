@@ -16,6 +16,7 @@ import (
 var (
 	ErrGitHubOff   = errors.New("GitHub import is not set up")
 	ErrLinkedInOff = errors.New("LinkedIn import is not set up")
+	ErrResumeOff   = errors.New("resume import is not set up")
 )
 
 type Import struct {
@@ -72,6 +73,30 @@ func (s *Service) ImportLinkedIn(ctx context.Context, archive io.ReaderAt, size 
 		Positions: signals.Positions,
 		Proposal:  evidence.Merge(s.graph, signals.Items),
 		Outcome:   Outcome{Source: string(evidence.SourceLinkedIn), Warnings: slices.Clone(signals.Warnings)},
+	}, nil
+}
+
+func (s *Service) ImportResume(ctx context.Context, text string) (Import, error) {
+	if s.sources.Resume == nil {
+		return Import{}, fmt.Errorf("import resume: %w", ErrResumeOff)
+	}
+	signals, err := s.sources.Resume.Read(ctx, text)
+	if err != nil {
+		return Import{}, fmt.Errorf("import resume: %w", err)
+	}
+	assessment, err := s.agent.Assess(ctx, signals)
+	if err != nil {
+		return Import{}, fmt.Errorf("assess resume: %w", err)
+	}
+	style := assessment.Style
+	if assessment.Degraded {
+		style = profile.WorkingStyle{}
+	}
+	return Import{
+		Origin:   evidence.SourceResume,
+		Proposal: evidence.Merge(s.graph, append(slices.Clone(signals.Items), assessment.Items...)),
+		Style:    style,
+		Outcome:  assessment.Outcome,
 	}, nil
 }
 

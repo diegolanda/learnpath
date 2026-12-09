@@ -20,6 +20,10 @@ var (
 	ErrNotLinkedInExport = errors.New("the file is not a LinkedIn data export ZIP")
 	ErrExportHasNoSkills = errors.New("the export has no Skills.csv")
 	ErrExportTooLarge    = errors.New("the export is larger than the limit")
+
+	ErrResumeEmpty    = errors.New("the resume is empty")
+	ErrResumeNotText  = errors.New("the resume is not UTF-8 text")
+	ErrResumeTooLarge = errors.New("the resume is larger than the limit")
 )
 
 type Store interface {
@@ -37,7 +41,12 @@ type LinkedInSource interface {
 	Read(ctx context.Context, archive io.ReaderAt, size int64) (Signals, error)
 }
 
+type ResumeSource interface {
+	Read(ctx context.Context, text string) (Signals, error)
+}
+
 type Sources struct {
 	GitHub   GitHubSource
 	LinkedIn LinkedInSource
+	Resume   ResumeSource
 }

@@ -38,6 +38,7 @@ type Signals struct {
 	TestFileRatio  float64         `json:"test_file_ratio"`
 	CommitsPerWeek float64         `json:"commits_per_week"`
 	Notes          []string        `json:"notes"`
+	ResumeText     string          `json:"-"`
 	Warnings       []string        `json:"warnings"`
 }
 

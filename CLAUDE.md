@@ -25,7 +25,7 @@ never persisted — only accepted skills are.
 - **LinkedIn** — the open API only returns name, headline, photo and email, so we import the
   member's own **data export ZIP** (`Skills.csv`, `Positions.csv`, `Profile.csv`) with
   `archive/zip` + `encoding/csv`. No OAuth, no scraping.
-- **Resume** — upload PDF, Markdown or text. Text is matched against the graph deterministically;
+- **Resume** — paste or upload Markdown or text (no PDF, see D16). Text is matched against the graph deterministically;
   the agent extracts levels and years on top.
 - **GitHub (read-only)** — by username. Use the user's signed-in `gh` CLI when available
   (`gh api`, GET only), otherwise the public REST API unauthenticated. Never store a token.
@@ -47,7 +47,7 @@ internal/app             use cases + ports (interfaces it needs: Store, LLM, sou
 internal/agent           adapter  LLM providers, chain, prompts, validation
 internal/store           adapter  JSON file store
 internal/ingest/linkedin adapter  data export ZIP
-internal/ingest/resume   adapter  PDF / text
+internal/ingest/resume   adapter  text / Markdown
 internal/ingest/github   adapter  gh CLI or public REST, read-only
 internal/web             delivery net/http + html/template + htmx; talks only to app
 ```
