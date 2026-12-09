@@ -235,7 +235,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `internal/ingest/resume` reads text of at most 200 KiB that is valid UTF-8. Catalog names and aliases in the text give level-1 evidence. The goal fallback's word matcher, with its plural and lowercase guards, moves from `agent` to `skills.Graph.Mentions` so that both use one rule. The matcher also splits words on Markdown marks, and it skips lowercase "design" and "mobile". Then `Agent.Assess` reads the text, quoted in tags with `&`, `<` and `>` escaped, for levels, years and a working style. The import reuses the proposal, its token and its card, with a "Resume" source chip. When the agent is degraded, the proposal holds the name matches only, with no style, and the page shows the amber banner. The text is never stored. `--demo` offers an invented resume. The PDF library leaves `arch.json`.
 - **Why:** No new dependency and no external binary, so the import works on every machine. A learner can export any resume to text. Trade-off: the learner must convert a PDF first, and Markdown marks are not parsed, only split off words.
 - **Agent's role:** I moved the name matcher into `skills` so that the resume and the goal fallback cannot drift apart, and I dropped the rules-only style for a resume, because a resume without the agent says nothing about how the learner works. TODO(me)
-- **Commits:** pending
+- **Commits:** `c1ba75a`, `0e108c0`, `adbbdf1`
 - **Looking back:** —
 
 ## Anything else
