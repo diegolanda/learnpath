@@ -226,6 +226,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `77769a1`, `91cd2a2`, `377625a`
 - **Looking back:** —
 
+### D16. Resume as pasted text or Markdown, no PDF parsing
+
+- **When:** day 1
+- **Area:** ingest, resume, dependencies
+- **Context:** A resume names skills, years and context in prose. Most resumes are PDF files, and the stdlib cannot read PDF text.
+- **Options considered:** `github.com/ledongthuc/pdf`; shell out to `pdftotext`; text or Markdown, uploaded or pasted
+- **Choice:** `internal/ingest/resume` reads text of at most 200 KiB that is valid UTF-8. Catalog names and aliases in the text give level-1 evidence. The goal fallback's word matcher, with its plural and lowercase guards, moves from `agent` to `skills.Graph.Mentions` so that both use one rule. The matcher also splits words on Markdown marks, and it skips lowercase "design" and "mobile". Then `Agent.Assess` reads the text, quoted in tags with `&`, `<` and `>` escaped, for levels, years and a working style. The import reuses the proposal, its token and its card, with a "Resume" source chip. When the agent is degraded, the proposal holds the name matches only, with no style, and the page shows the amber banner. The text is never stored. `--demo` offers an invented resume. The PDF library leaves `arch.json`.
+- **Why:** No new dependency and no external binary, so the import works on every machine. A learner can export any resume to text. Trade-off: the learner must convert a PDF first, and Markdown marks are not parsed, only split off words.
+- **Agent's role:** I moved the name matcher into `skills` so that the resume and the goal fallback cannot drift apart, and I dropped the rules-only style for a resume, because a resume without the agent says nothing about how the learner works. TODO(me)
+- **Commits:** pending
+- **Looking back:** —
+
 ## Anything else
 
 Known limitations:
@@ -239,4 +251,6 @@ Known limitations:
 - **GitHub import, one learner per server:** The pending import is shared by everyone who opens the page, like the pending goal change (D12, D14).
 - **Web, this computer only:** The server refuses requests whose host is not `localhost` or a loopback address, and refuses POSTs from other sites. Other devices cannot open it, even with `--addr 0.0.0.0:8080` (D12).
 - **Web, no failure switch in the page:** The mockup's "Simulate LLM failure" button is not built. `LEARNPATH_FAIL_LLM=1` or `--llm=off` forces the fallback (D12).
+- **Resume import, words at the start of a sentence:** A capitalized English word that is also a skill name matches, so "Spring 2019" proposes Spring Boot. The learner unticks such rows (D16).
+- **Resume import, size limit in two places:** The reader refuses text over 200 KiB, and the page's error message states the same number by hand (D16).
 - **Store, failed write not tested:** No test forces an I/O failure in the write path while a good file exists. The code removes the temp file and keeps the old file, but only a review confirms it (D5).

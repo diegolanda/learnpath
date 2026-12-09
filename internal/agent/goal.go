@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
-	"unicode"
 
 	"github.com/diegolanda/learnpath/internal/app"
 	"github.com/diegolanda/learnpath/internal/profile"
@@ -15,10 +13,6 @@ import (
 const maxGoalTargets = 8
 
 var errNoTargets = errors.New("no valid target skill in the answer")
-
-var lowercaseIsNotASkill = map[string]bool{"go": true, "rest": true, "shell": true, "spring": true, "lambda": true}
-
-var pluralIsNotASkill = map[string]bool{"node": true}
 
 type goalAnswer struct {
 	Targets []targetAnswer `json:"targets"`
@@ -101,66 +95,11 @@ func toTargets(answer goalAnswer) []app.ProposedTarget {
 
 func (a *Agent) goalFallback(text string, outcome app.Outcome) app.GoalProposal {
 	var targets []app.ProposedTarget
-	for _, s := range namedSkills(a.graph, text) {
+	for _, s := range a.graph.Mentions(text) {
 		targets = append(targets, app.ProposedTarget{Target: profile.TargetAtDefaultLevel(s.ID), Reason: "named in the goal text"})
 	}
 	if len(targets) == 0 {
 		outcome.Warnings = append(outcome.Warnings, "the goal names no catalog skill; add target skills by hand")
 	}
 	return app.GoalProposal{Targets: targets, Outcome: outcome}
-}
-
-func findSingular(g *skills.Graph, phrase string, oneWord bool) (skills.Skill, bool) {
-	for _, form := range singularForms(phrase) {
-		if oneWord && isEnglishWord(form, form != phrase) {
-			continue
-		}
-		if s, ok := g.FindByName(form); ok {
-			return s, true
-		}
-	}
-	return skills.Skill{}, false
-}
-
-func isEnglishWord(form string, stripped bool) bool {
-	return lowercaseIsNotASkill[form] || (stripped && pluralIsNotASkill[strings.ToLower(form)])
-}
-
-func singularForms(phrase string) []string {
-	forms := []string{phrase}
-	for _, suffix := range []string{"es", "s"} {
-		stem, ok := strings.CutSuffix(phrase, suffix)
-		if ok && len(stem) >= 2 && !strings.HasSuffix(stem, " ") {
-			forms = append(forms, stem)
-		}
-	}
-	return forms
-}
-
-func namedSkills(g *skills.Graph, text string) []skills.Skill {
-	const longestName = 3
-	words := strings.FieldsFunc(text, func(r rune) bool {
-		return unicode.IsSpace(r) || strings.ContainsRune(",;:!?()[]\"'/", r)
-	})
-	for i, w := range words {
-		words[i] = strings.TrimRight(w, ".")
-	}
-	var found []skills.Skill
-	seen := map[skills.ID]bool{}
-	for i := 0; i < len(words); i++ {
-		for n := min(longestName, len(words)-i); n > 0; n-- {
-			phrase := strings.Join(words[i:i+n], " ")
-			s, ok := findSingular(g, phrase, n == 1)
-			if !ok {
-				continue
-			}
-			if !seen[s.ID] {
-				seen[s.ID] = true
-				found = append(found, s)
-			}
-			i += n - 1
-			break
-		}
-	}
-	return found
 }
