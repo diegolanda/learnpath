@@ -208,9 +208,21 @@ The first command should list the commits for that decision. The second should s
 - **Area:** data model, profile, ingest
 - **Context:** `app.StepBrief` sends an empty `WorkingStyle` because the profile does not store one. Imports give a proposal that the learner must confirm, and raw imports must never be stored.
 - **Options considered:** keep `WorkingStyle` in `app` and store it in a second store record; move `WorkingStyle` into `profile` and store it on `Profile`; recompute the style from GitHub on each brief
-- **Choice:** `WorkingStyle` and `LearningMode` move from `app` to `profile`, and `Profile` gets a `Style` field. `app.ImportGitHub(username)` returns an `Import`: the merged `evidence.Proposal`, the proposed style and the agent `Outcome`. Nothing is saved. `app.AcceptImport` checks each skill id against the catalog and saves only the skills and the style that the learner accepted. The web layer holds the pending import in memory, as it does for a pending goal change. The store file stays at version 2, because an old file without `style` loads as an empty style.
+- **Choice:** `WorkingStyle` and `LearningMode` move from `app` to `profile`, and `Profile` gets a `Style` field. `app.ImportGitHub(username)` returns an `Import`: the merged `evidence.Proposal`, the proposed style and the agent `Outcome`. Nothing is saved. `app.AcceptImport` checks each skill id against the catalog and saves only the skills and the style that the learner accepted. The web layer holds the pending import in memory, as it does for a pending goal change. A row that would lower a level the learner already has starts unticked. A save from the page must carry the token of the open import and may only accept its rows. `POST /api/import/accept` holds no state: it saves catalog skills and a style, like `PUT /api/skills`. The store file stays at version 2, because an old file without `style` loads as an empty style.
 - **Why:** The style is part of what the learner confirmed, so it belongs with the profile, and `StepBrief` can read it with no extra port. Trade-off: one more domain type, and a pending import is lost when the server restarts.
 - **Agent's role:** I found the empty style in `StepBrief` (listed as a known limitation) and proposed moving the type to the domain. TODO(me)
+- **Commits:** pending
+- **Looking back:** —
+
+### D15. LinkedIn through the member's data export, not the API
+
+- **When:** day 1
+- **Area:** ingest, LinkedIn, privacy
+- **Context:** LinkedIn holds the learner's listed skills and job history. Its open API gives only name, headline, photo and email unless LinkedIn approves the app as a partner.
+- **Options considered:** OAuth API; scraping the profile page; the member's own data export ZIP, uploaded by the learner
+- **Choice:** `internal/ingest/linkedin` reads the uploaded ZIP from an `io.ReaderAt` and keeps nothing. It refuses ZIPs over 20 MiB, with more than 500 entries, or with a CSV that unpacks to more than 4 MiB. It reads `Skills.csv` (Name) and `Positions.csv` (Title, Description, Started On, Finished On). Names map with `skills.FindByName`. A listed skill, or a skill that positions only mention, is level 1. A listed skill that positions also mention gets level 2, or level 3 from 3 years. Years are the months of the positions that mention the skill, with overlaps counted once and end dates capped at today. A ZIP that holds a CSV twice, or a CSV without its required column, is refused. The import reuses the GitHub proposal, its token and its card, with a LinkedIn source chip. It does not call the agent and proposes no working style. `--demo` offers an invented export built in code.
+- **Why:** The export holds the member's real data with no partner approval, no scraping and no login to keep. Trade-off: the learner must request the export and wait for LinkedIn's email. Mentions are matched by catalog name only, so "Go" in a description does not count for Golang, and short generic names are skipped.
+- **Agent's role:** I chose the size limits, the level rule and the name matching, and I kept the agent out of this import so that it stays fast and deterministic. TODO(me)
 - **Commits:** pending
 - **Looking back:** —
 
@@ -220,7 +232,11 @@ Known limitations:
 
 - **Store, single process:** `JSONStore` locks with an in-process mutex. Two app processes on the same file can overwrite each other's changes (D5).
 - **Store, no directory fsync:** After the rename, the directory is not fsynced. A power cut right after a save can lose that save (D5).
-- **Step briefs, no working style yet:** `app.StepBrief` sends an empty `WorkingStyle`, because the profile does not store one. The import stage must keep the accepted style and pass it to the agent.
+- **GitHub import, pending proposal in memory:** The proposal waits in server memory until the learner saves or discards it. A restart loses it, and the learner must import again (D14).
+- **GitHub import, rough signals:** Levels come from how many repos use a skill (2 below 3 repos, 3 from 3 repos), years from repo creation to last push, and the commit rate from the last 12 weeks of at most 30 commits per repo. Only root `package.json` and `requirements.txt` are read (D13).
+- **LinkedIn import, names only:** Position text matches catalog names, not aliases, so "React" or "Postgres" in a description do not count (D15).
+- **LinkedIn import, size limit not tested end to end:** No test ZIP has a header that understates its size. The read stops at 4 MiB, but such a file is reported as "not an export", not as "too large" (D15).
+- **GitHub import, one learner per server:** The pending import is shared by everyone who opens the page, like the pending goal change (D12, D14).
 - **Web, this computer only:** The server refuses requests whose host is not `localhost` or a loopback address, and refuses POSTs from other sites. Other devices cannot open it, even with `--addr 0.0.0.0:8080` (D12).
 - **Web, no failure switch in the page:** The mockup's "Simulate LLM failure" button is not built. `LEARNPATH_FAIL_LLM=1` or `--llm=off` forces the fallback (D12).
 - **Store, failed write not tested:** No test forces an I/O failure in the write path while a good file exists. The code removes the temp file and keeps the old file, but only a review confirms it (D5).

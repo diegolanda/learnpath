@@ -34,6 +34,7 @@ type GoalProposal struct {
 type Signals struct {
 	Items          []evidence.Item `json:"items"`
 	Repos          int             `json:"repos"`
+	Positions      int             `json:"positions"`
 	TestFileRatio  float64         `json:"test_file_ratio"`
 	CommitsPerWeek float64         `json:"commits_per_week"`
 	Notes          []string        `json:"notes"`

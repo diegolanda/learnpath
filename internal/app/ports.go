@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"io"
 
 	"github.com/diegolanda/learnpath/internal/profile"
 )
@@ -15,6 +16,10 @@ var (
 	ErrGitHubUnreachable     = errors.New("GitHub cannot be reached")
 	ErrGitHubRateLimited     = errors.New("GitHub rate limit reached")
 	ErrGitHubRefused         = errors.New("GitHub refused the request")
+
+	ErrNotLinkedInExport = errors.New("the file is not a LinkedIn data export ZIP")
+	ErrExportHasNoSkills = errors.New("the export has no Skills.csv")
+	ErrExportTooLarge    = errors.New("the export is larger than the limit")
 )
 
 type Store interface {
@@ -26,4 +31,13 @@ type Store interface {
 
 type GitHubSource interface {
 	Fetch(ctx context.Context, username string) (Signals, error)
+}
+
+type LinkedInSource interface {
+	Read(ctx context.Context, archive io.ReaderAt, size int64) (Signals, error)
+}
+
+type Sources struct {
+	GitHub   GitHubSource
+	LinkedIn LinkedInSource
 }
