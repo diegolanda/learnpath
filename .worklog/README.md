@@ -19,9 +19,9 @@
 - **Options considered:** rules in CLAUDE.md only; CI checks after push; local gates in git hooks, Claude Code hooks and a custom Go lint
 - **Choice:** git pre-commit and commit-msg hooks, Claude Code hooks (Bash guard, post-edit gofmt and lint, Stop gate) and `tools/lint`.
 - **Why:** Every gate runs locally and gives the same result each time, and the agent gets feedback before it ends a turn. Trade-off: slower commits and turns, and hook bugs block work.
-- **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): -
+- **Agent's role:** I set the requirements: a worklog skill, hook scripts as a deterministic layer, and pre-commit gates. The kit was drafted in a separate Claude chat. I reviewed it and fixed a false positive in the bash guard.
 - **Commits:** `513bf8d`
-- **Looking back:** —
+- **Looking back:** Same choice. The gates caught real mistakes all night. I would write the hook tests first next time.
 ### D2. No comments in Go code, enforced by lint
 - **When:** day 1
 - **Area:** code style
@@ -29,9 +29,9 @@
 - **Options considered:** normal Go comments; godoc on exported names only (lint `-comments godoc`); no comments, only `//go:` directives and AAA test markers
 - **Choice:** no comments in Go code. `tools/lint` fails on any other comment and runs in the hooks.
 - **Why:** Intent must live in names, types and small functions. Trade-off: no godoc for exported names, and some code needs extra renames or extracted functions.
-- **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): -
+- **Agent's role:** My rule was human-readable code instead of comments, enforced by lint. I accepted losing Go doc comments as the cost.
 - **Commits:** `513bf8d`
-- **Looking back:** —
+- **Looking back:** Mostly the same. With more time, I would allow one-line doc comments on the exported API, which Go tooling expects.
 ### D3. Layered architecture enforced by arch.json
 - **When:** day 1
 - **Area:** architecture
@@ -39,9 +39,9 @@
 - **Options considered:** flat package layout by convention; layers described in CLAUDE.md only; layers declared in `arch.json` and checked by `tools/lint`
 - **Choice:** `arch.json` gives each package a role, its allowed imports and its denied stdlib packages. `tools/lint` fails on an undeclared package or a forbidden import.
 - **Why:** Domain stays free of I/O, and `app` owns the ports, so tests use fakes. A new package or third-party import becomes an explicit decision. Trade-off: each new package needs an `arch.json` edit.
-- **Agent's role:** The kit was drafted in a separate Claude chat and reviewed by me. TODO(me): -
+- **Agent's role:** I asked for visible separation of concerns. `arch.json` makes it checkable instead of a promise.
 - **Commits:** `513bf8d`
-- **Looking back:** —
+- **Looking back:** Same choice. The architecture check stopped two wrong imports early.
 ### D4. Parent links in skills.json are prerequisites
 - **When:** day 1
 - **Area:** data model, domain
@@ -49,9 +49,9 @@
 - **Options considered:** pure taxonomy (parent is only a category); parent = prerequisite; LLM-inferred prerequisites per goal
 - **Choice:** A parent is a prerequisite of its children. `skills.Graph` gives `Ancestors` root first, and the path puts ancestors before the target.
 - **Why:** The order is deterministic, testable and needs no LLM call. Trade-off: some links are categories, not real prerequisites (for example, Jira under Project Management), and a skill cannot have two prerequisites.
-- **Agent's role:** I listed the three options and proposed parent = prerequisite, with validation for unique ids, known parents and no cycles. TODO(me): -
+- **Agent's role:** I listed the three options and proposed parent = prerequisite, with validation for unique ids, known parents and no cycles. I accepted it because it is the only order the flat catalog gives without inventing data.
 - **Commits:** `a79dd92`
-- **Looking back:** —
+- **Looking back:** Same choice for the hackathon. A real product needs curated prerequisites across branches.
 ### D5. Persist profiles as a JSON file
 - **When:** day 1
 - **Area:** persistence
@@ -59,9 +59,9 @@
 - **Options considered:** JSON file; SQLite via `modernc.org/sqlite`; memory only
 - **Choice:** `store.JSONStore` writes one JSON file. It implements the `Store` port in `internal/app`. `Update` runs read, change and write under one mutex, and each write goes to a temp file that is then renamed over the old file. A damaged file is never overwritten.
 - **Why:** No new dependency, the file is easy to inspect in the demo, and the rename prevents a half-written file. Trade-off: no queries, no safety across processes, no directory fsync after the rename, each save rewrites the whole file, and one damaged profile blocks the whole file until it is fixed.
-- **Agent's role:** I listed the three options and proposed the JSON file with an atomic rename. TODO(me): Proceed with suggestion
+- **Agent's role:** I listed the three options and proposed the JSON file with an atomic rename. Proceed with suggestion
 - **Commits:** `310457e`
-- **Looking back:** —
+- **Looking back:** Same choice for one user. Multiple users would need SQLite or Postgres.
 ### D6. Conflicting evidence is flagged for the learner to resolve
 - **When:** day 1
 - **Area:** data model, UX
@@ -69,9 +69,9 @@
 - **Options considered:** take the strongest item silently; take the strongest level and the most years; propose a value but flag the conflict and ask the learner
 - **Choice:** `Merge` still proposes the strongest level and the most years, and adds a `Conflict` with every claim when levels differ by 2 or more, or when known years differ by more than 2 or by at least 2x and 1 year. Zero years means unknown and is ignored. The UI asks the learner to resolve each conflict.
 - **Why:** The learner knows the truth, and a silent choice can put a wrong level into the path. Trade-off: more questions for the learner, and the thresholds are a guess to tune.
-- **Agent's role:** I proposed the strongest level and the most years. TODO(me): Learner will confirm on conflicting information.
+- **Agent's role:** I proposed the strongest level and the most years. Learner will confirm on conflicting information.
 - **Commits:** `660600e`
-- **Looking back:** —
+- **Looking back:** Same choice. Showing conflicts beats silently picking a winner.
 ### D7. Learning path order and hours estimate
 - **When:** day 1
 - **Area:** domain, path
@@ -81,7 +81,7 @@
 - **Why:** The learner works on the first goal target first, and the same gap always gives the same path, with no LLM call. Trade-off: cost is linear per level, the hours are a fixed guess per depth and not per skill, and the order cannot see links that `skills.json` does not have.
 - **Agent's role:** I proposed a shortest-first topological sort and the per-depth hours. I overruled the shortest-first tie-break it proposed: it pushed the goal's core skill (Golang, 60 h) to the end of the path. I chose goal-priority order so the agent's ranking of targets shows in the path, and accepted linear hours per level as a simplification.
 - **Commits:** `fd227ec`
-- **Looking back:** —
+- **Looking back:** Same choice. Goal-priority order reads naturally. I would make hours non-linear per level.
 ### D8. Record the level reached on done steps, keep the profile unchanged
 - **When:** day 1
 - **Area:** data model, progress
@@ -91,7 +91,7 @@
 - **Why:** The profile keeps what the evidence and the learner confirmed, and progress on the path stays separate from it. Trade-off: a level reached on the path never feeds back into the gap, and one more domain package depends on `profile`. The store file moves to version 2, so files from version 1 are refused, not converted.
 - **Agent's role:** I found that carried done steps hid extra hours and asked which way to go. The agent flagged that done steps could carry over to a goal needing a higher level and under-count hours. I chose to store the level reached instead of raising the profile, so progress keeps its history and partial credit shows in the path-change diff.
 - **Commits:** `fa69be3`
-- **Looking back:** —
+- **Looking back:** Same choice. It made partial credit visible in the path-change diff.
 ### D9. Use the learner's signed-in CLI as the LLM provider
 - **When:** day 1
 - **Area:** agent, LLM provider, secrets
@@ -101,7 +101,7 @@
 - **Why:** The learner's subscription pays, and the app never sees or stores a key. The CLIs run without `ANTHROPIC_API_KEY` in their environment, so they cannot bill the key. `claude` gets no tools. `codex` has no such flag, so it runs in a read-only sandbox where it can still read files. Trade-off: each call starts a process (about 8 s), output depends on the CLI version, and the CLI must be installed and signed in.
 - **Agent's role:** I ran `claude --help` and `codex exec --help`, chose the flags for headless JSON output with no tools, and checked one real call (about 8 s, all ids valid). I chose the signed-in CLI over Ollama and stored API keys: it reuses my existing subscription, keeps 'never keep a secret' true by design, and judges with Claude Code can run it as is.
 - **Commits:** `a7301d4`
-- **Looking back:** —
+- **Looking back:** Same choice. No key is stored, and it reused my subscription. I would add a local-model provider.
 ### D10. Provider chain that ends in a deterministic fallback
 - **When:** day 1
 - **Area:** agent, failure handling
@@ -111,7 +111,7 @@
 - **Why:** The learner always gets an answer, and the badge says how good it is. Trade-off: the learner waits at most about 51 s (the budget plus 1 s for a stopped CLI to exit). A slow first provider can use up the budget before a faster one is tried, and a provider that failed once is not tried again for 5 minutes, even if it has recovered. Fallback answers are generic (name matching, fixed templates).
 - **Agent's role:** I proposed one chain shared by the four agent tasks. Each task has its own deterministic fallback, which runs when every provider fails. I asked for the fallback to be visible, not silent. The source badge and degraded banner are the demo's failure-handling moment.
 - **Commits:** `49e4bbb`, `a7301d4`, `7d4812a`
-- **Looking back:** —
+- **Looking back:** Same choice. The visible fallback is the strongest demo moment.
 ### D11. The LLM proposes, Go validates
 - **When:** day 1
 - **Area:** agent, validation
@@ -119,9 +119,9 @@
 - **Options considered:** trust the output; reject the whole answer on any problem; parse into a Go struct, drop invalid parts with a warning, retry once with a repair prompt
 - **Choice:** Each task decodes into a strict Go struct (unknown fields refused). Unknown skill ids, out-of-range levels and duplicates are dropped with a warning, and text and lists are cut to fixed limits. Learner text is quoted in tags, with `<` and `>` escaped. On a decode error or an answer with nothing usable left, the same provider gets one repair prompt with the problem. If that fails too, the chain moves to the next provider.
 - **Why:** The catalog and the level scale stay the only source of truth, and one bad item does not lose the rest of the answer. Trade-off: a repair retry doubles the cost of a bad answer, and dropped items can leave a goal with fewer targets. Goal and brief answers are cached in memory, but done checks are not, because the learner's work can change between two checks.
-- **Agent's role:** I proposed drop-with-warning per item and one repair retry per provider. TODO(me)
+- **Agent's role:** I accepted dropping invalid items with a warning over rejecting whole answers. I required the warnings to show in the UI, not just the logs. I also proposed one repair retry per provider.
 - **Commits:** `a7301d4`
-- **Looking back:** —
+- **Looking back:** Same choice. I would log dropped items to measure how often the model invents skills.
 ### D12. Server-rendered html/template + htmx instead of a SPA
 - **When:** day 1
 - **Area:** web, UI approach
@@ -129,9 +129,9 @@
 - **Options considered:** React SPA over a JSON API; `html/template` + htmx, with a JSON API under `/api` for the same actions; JSON API + CLI only
 - **Choice:** `net/http` + `html/template` render the page and its fragments. htmx swaps fragments. htmx is one vendored JS file, embedded and served by the binary. `/api` JSON routes call the same `app` use cases.
 - **Why:** The UI stays in Go with the stdlib, with no Node toolchain or build step. Each partial update is one handler and one template block, and `httptest` checks the HTML directly. Trade-off: client interactions are limited to htmx swaps, and the page needs JS for partial updates.
-- **Agent's role:** I proposed the three options and recommended htmx + templates with a parallel `/api`. TODO(me)
+- **Agent's role:** I chose htmx over React, my home stack, to stay in one idiomatic Go binary that judges can run with `go run`.
 - **Commits:** `3e0b05c`, `0233eca`
-- **Looking back:** —
+- **Looking back:** Same choice. It was fast to build and needed no JavaScript build step.
 ### D13. GitHub read-only through the gh CLI, public REST as fallback
 - **When:** day 1
 - **Area:** ingest, GitHub, secrets
@@ -139,9 +139,9 @@
 - **Options considered:** OAuth app; personal access token in config; the learner's signed-in `gh` CLI, with the unauthenticated public REST API when `gh` is missing or signed out
 - **Choice:** `internal/ingest/github` reads through a small `Client` interface with one method, a GET of an API path. `GHClient` runs `gh api <path>` from a new empty temp directory. `RESTClient` calls `https://api.github.com` with no token. `GHClient` always passes `--method GET`. Without `gh` or its login (checked once at startup), the importer uses `RESTClient`. The importer reads only public repos, through `gh` too, unless the learner starts the server with `--github-private`. It reads the 10 most recently pushed non-fork repos, and private repos only from the signed-in user's own list. For each repo it reads the languages, the file tree (manifests, `Dockerfile`, `.github/workflows`, `*.tf`, test files), the learner's own last 30 commit messages, and the contents of `package.json` and `requirements.txt` when they exist. Skills come from fixed tables (language → skill, manifest → skill, npm package → skill such as `react` → React.js). With `--demo`, a canned GitHub answer for the demo learner replaces the network. `internal/ingest/github` may import `internal/profile`, so that evidence levels use the named scale.
 - **Why:** The `gh` login gives 5000 calls an hour, and the app never sees the token. Without `gh`, the import still works for public repos. Trade-off: one import costs 3 to 5 calls per repo (up to 51 in total), so the public API allows about one import an hour. Private repos are left out by default, because they can hold client code that would then show in the UI or the demo. A learner whose work is only in private repos must opt in with `--github-private`, and private repos show only through `gh`. The demo answer is fixed, so the demo does not show live GitHub calls. The mapping tables see only the skills that they list.
-- **Agent's role:** I listed the three options, checked that `gh api` takes `--method GET`, and proposed the call budget and the mapping tables. TODO(me)
+- **Agent's role:** I listed the three options, checked that `gh api` takes `--method GET`, and proposed the call budget and the mapping tables. I added the public-only default because private repos can hold client code that must never reach the UI or video. I asked for proof that the filter was tested. Removing it made the test fail.
 - **Commits:** `18647db`, `91cd2a2`, `377625a`
-- **Looking back:** —
+- **Looking back:** Same choice. I would add an OAuth device flow for private repos with explicit consent.
 ### D14. Store the working style on the profile, hold import proposals in memory
 - **When:** day 1
 - **Area:** data model, profile, ingest
@@ -149,9 +149,9 @@
 - **Options considered:** keep `WorkingStyle` in `app` and store it in a second store record; move `WorkingStyle` into `profile` and store it on `Profile`; recompute the style from GitHub on each brief
 - **Choice:** `WorkingStyle` and `LearningMode` move from `app` to `profile`, and `Profile` gets a `Style` field. `app.ImportGitHub(username)` returns an `Import`: the merged `evidence.Proposal`, the proposed style and the agent `Outcome`. Nothing is saved. `app.AcceptImport` checks each skill id against the catalog and saves only the skills and the style that the learner accepted. The web layer holds the pending import in memory, as it does for a pending goal change. A row that would lower a level the learner already has starts unticked. A save from the page must carry the token of the open import and may only accept its rows. `POST /api/import/accept` holds no state: it saves catalog skills and a style, like `PUT /api/skills`. The store file stays at version 2, because an old file without `style` loads as an empty style.
 - **Why:** The style is part of what the learner confirmed, so it belongs with the profile, and `StepBrief` can read it with no extra port. Trade-off: one more domain type, and a pending import is lost when the server restarts.
-- **Agent's role:** I found the empty style in `StepBrief` (listed as a known limitation) and proposed moving the type to the domain. TODO(me)
+- **Agent's role:** I found the empty style in `StepBrief` and proposed moving the type to the domain. I accepted in-memory pending imports because losing one on restart costs a re-import, while persisting it would store raw evidence.
 - **Commits:** `2941ea3`, `91cd2a2`, `377625a`
-- **Looking back:** —
+- **Looking back:** Same choice. I would persist only the accepted style, as we do.
 ### D15. LinkedIn through the member's data export, not the API
 - **When:** day 1
 - **Area:** ingest, LinkedIn, privacy
@@ -159,9 +159,9 @@
 - **Options considered:** OAuth API; scraping the profile page; the member's own data export ZIP, uploaded by the learner
 - **Choice:** `internal/ingest/linkedin` reads the uploaded ZIP from an `io.ReaderAt` and keeps nothing. It refuses ZIPs over 20 MiB, with more than 500 entries, or with a CSV that unpacks to more than 4 MiB. It reads `Skills.csv` (Name) and `Positions.csv` (Title, Description, Started On, Finished On). Names map with `skills.FindByName`. A listed skill, or a skill that positions only mention, is level 1. A listed skill that positions also mention gets level 2, or level 3 from 3 years. Years are the months of the positions that mention the skill, with overlaps counted once and end dates capped at today. A ZIP that holds a CSV twice, or a CSV without its required column, is refused. The import reuses the GitHub proposal, its token and its card, with a LinkedIn source chip. It does not call the agent and proposes no working style. `--demo` offers an invented export built in code.
 - **Why:** The export holds the member's real data with no partner approval, no scraping and no login to keep. Trade-off: the learner must request the export and wait for LinkedIn's email. Mentions are matched by catalog name only, so "Go" in a description does not count for Golang, and short generic names are skipped.
-- **Agent's role:** I chose the size limits, the level rule and the name matching, and I kept the agent out of this import so that it stays fast and deterministic. TODO(me)
+- **Agent's role:** I chose the data export after we confirmed that the open API only returns name, headline, photo and email. I chose the size limits, the level rule and the name matching. I kept the agent out of this import so that it stays fast and deterministic.
 - **Commits:** `77769a1`, `91cd2a2`, `377625a`
-- **Looking back:** —
+- **Looking back:** Same choice. Positions text matching could use the agent too.
 ### D16. Resume as pasted text or Markdown, no PDF parsing
 - **When:** day 1
 - **Area:** ingest, resume, dependencies
@@ -169,9 +169,9 @@
 - **Options considered:** `github.com/ledongthuc/pdf`; shell out to `pdftotext`; text or Markdown, uploaded or pasted
 - **Choice:** `internal/ingest/resume` reads text of at most 200 KiB that is valid UTF-8. Catalog names and aliases in the text give level-1 evidence. The goal fallback's word matcher, with its plural and lowercase guards, moves from `agent` to `skills.Graph.Mentions` so that both use one rule. The matcher also splits words on Markdown marks, and it skips lowercase "design" and "mobile". Then `Agent.Assess` reads the text, quoted in tags with `&`, `<` and `>` escaped, for levels, years and a working style. The import reuses the proposal, its token and its card, with a "Resume" source chip. When the agent is degraded, the proposal holds the name matches only, with no style, and the page shows the amber banner. The text is never stored. `--demo` offers an invented resume. The PDF library leaves `arch.json`.
 - **Why:** No new dependency and no external binary, so the import works on every machine. A learner can export any resume to text. Trade-off: the learner must convert a PDF first, and Markdown marks are not parsed, only split off words.
-- **Agent's role:** I moved the name matcher into `skills` so that the resume and the goal fallback cannot drift apart, and I dropped the rules-only style for a resume, because a resume without the agent says nothing about how the learner works. TODO(me)
+- **Agent's role:** I chose text over a PDF library to avoid a dependency for the lowest-priority source, and I asked for the shared matcher.
 - **Commits:** `c1ba75a`, `0e108c0`, `adbbdf1`
-- **Looking back:** —
+- **Looking back:** Same choice. I would add PDF support through `pdftotext` if it is available.
 ### D17. Run the same gates in GitHub Actions on every push
 - **When:** day 1
 - **Area:** CI, gates
@@ -179,9 +179,9 @@
 - **Options considered:** rely on the local git hooks only; GitHub Actions that run the pre-commit script; GitHub Actions with the gate commands written out in the workflow
 - **Choice:** `.github/workflows/ci.yml` runs on every push, on `ubuntu-latest`, with the Go version from `go.mod`. It fails when `gofmt -l .` prints a file. Then it runs `go vet ./...`, `go run ./tools/lint` and `go test -race ./...`.
 - **Why:** The server checks every pushed commit the same way, whatever the local setup. The race detector covers the shared state in the web server and the agent breaker, which the local gates do not check. Trade-off: the secrets scan and the work-log check stay local only, and the gate commands are listed in two places, the hook and the workflow.
-- **Agent's role:** I listed the options and chose to write the commands out, because the pre-commit script reads the staged files, and CI has no staged files. TODO(me)
+- **Agent's role:** I asked for CI so that the gates also run outside my machine. I chose to write the commands out because the pre-commit script reads staged files, and CI has no staged files. The secrets and work-log checks stay local.
 - **Commits:** `2b48d3d`
-- **Looking back:** —
+- **Looking back:** Same choice. I would move the secrets scan into CI as well.
 ### D18. Guided setup wizard before the dashboard
 - **When:** day 1
 - **Area:** web, UI flow
@@ -189,9 +189,9 @@
 - **Options considered:** one long page; a wizard of setup steps followed by a dashboard
 - **Choice:** `GET /` redirects to the first unfinished step: 1 "Connect your AI", 2 "Add your evidence", 3 "Set your goal", then the dashboard. A learner with skills and a goal lands on the dashboard. A stepper shows steps 1 to 4. Each step renders the existing partials and calls the existing handlers and use cases. A response keeps the learner on the step in the htmx `HX-Current-URL` header. Step 1 shows which providers exist (`claude` CLI, `codex` CLI, `ANTHROPIC_API_KEY` set or not, never its value), tests the connection with one small call, and can switch to rule-based mode. `--demo` starts at step 1 with an empty demo profile.
 - **Why:** Each screen asks for one thing, in the order the domain needs it: evidence before a gap, a goal before a path. No handler or use case changes. Trade-off: one more redirect, and whether step 1 is done is held in server memory, so a restart shows step 1 again.
-- **Agent's role:** I mapped each step to the existing partials and chose the htmx current-URL header so that the POST handlers stay unchanged. TODO(me)
+- **Agent's role:** I asked for the wizard after seeing the single page in the browser. I deferred multiple goals to keep the domain stable before the freeze.
 - **Commits:** `f22d2d8`, `7de95c0`
-- **Looking back:** —
+- **Looking back:** Same choice. I would persist the step-1 choice and support multiple goals.
 
 ## Anything else
 
